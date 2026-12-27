@@ -8,7 +8,10 @@ import {
   Proveedor,
   UpdateProveedor,
 } from "../models/productos.model";
-import { ProveedorAdapter } from "../adapters/producto.adapter";
+import {
+  ProveedorAdapter,
+  ProveedorBackend,
+} from "../adapters/producto.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -28,7 +31,9 @@ export class AdminProveedores {
       .set("size", size)
       .set("include_inactive", includeInactive);
 
-    return this.http.get<PaginatedResponse<unknown>>(this.inventoryUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<ProveedorBackend>>(this.inventoryUrl, { params })
+      .pipe(
       map((response) => ({
         ...response,
         items: response.items.map((item) =>
@@ -40,21 +45,21 @@ export class AdminProveedores {
 
   getProveedorById(id: number): Observable<Proveedor> {
     return this.http
-      .get<any>(`${this.inventoryUrl}/${id}`)
+      .get<ProveedorBackend>(`${this.inventoryUrl}/${id}`)
       .pipe(map((item) => ProveedorAdapter.fromBackend(item)));
   }
 
   createProveedor(data: CreateProveedor): Observable<Proveedor> {
     const payload = ProveedorAdapter.toCreate(data);
     return this.http
-      .post<any>(this.inventoryUrl, payload)
+      .post<ProveedorBackend>(this.inventoryUrl, payload)
       .pipe(map((item) => ProveedorAdapter.fromBackend(item)));
   }
 
   updateProveedor(id: number, data: UpdateProveedor): Observable<Proveedor> {
     const payload = ProveedorAdapter.toUpdate(data);
     return this.http
-      .put<any>(`${this.inventoryUrl}/${id}`, payload)
+      .put<ProveedorBackend>(`${this.inventoryUrl}/${id}`, payload)
       .pipe(map((item) => ProveedorAdapter.fromBackend(item)));
   }
 

@@ -160,32 +160,38 @@ export class UsuarioAdapter {
     return request;
   }
 
-  static isValidBackendResponse(obj: any): obj is UsuarioBackendResponse {
+  static isValidBackendResponse(obj: unknown): obj is UsuarioBackendResponse {
+    if (typeof obj !== "object" || obj === null) return false;
+    const candidate = obj as Record<string, unknown>;
     return (
-      obj &&
-      typeof obj.id === "string" &&
-      (obj.email === null || typeof obj.email === "string") &&
-      typeof obj.username === "string" &&
-      (obj.photo_url === null || typeof obj.photo_url === "string") &&
-      typeof obj.is_active === "boolean" &&
-      typeof obj.role_id === "number" &&
-      typeof obj.created_at === "string"
+      typeof candidate["id"] === "string" &&
+      (candidate["email"] === null || typeof candidate["email"] === "string") &&
+      typeof candidate["username"] === "string" &&
+      (candidate["photo_url"] === null ||
+        typeof candidate["photo_url"] === "string") &&
+      typeof candidate["is_active"] === "boolean" &&
+      typeof candidate["role_id"] === "number" &&
+      typeof candidate["created_at"] === "string"
     );
   }
 
-  static isValidFrontendModel(obj: any): obj is Usuario {
+  static isValidFrontendModel(obj: unknown): obj is Usuario {
+    if (typeof obj !== "object" || obj === null) return false;
+    const candidate = obj as Record<string, unknown>;
+    const rol = candidate["rol"];
+    if (typeof rol !== "object" || rol === null) return false;
+    const rolRecord = rol as Record<string, unknown>;
     return (
-      obj &&
-      typeof obj.id === "string" &&
-      typeof obj.email === "string" &&
-      typeof obj.username === "string" &&
-      typeof obj.fotoUrl === "string" &&
-      typeof obj.activo === "boolean" &&
-      obj.rol &&
-      typeof obj.rol.id === "number" &&
-      typeof obj.rol.nombre === "string" &&
-      (obj.permisos === undefined || Array.isArray(obj.permisos)) &&
-      typeof obj.creadoEn === "string"
+      typeof candidate["id"] === "string" &&
+      typeof candidate["email"] === "string" &&
+      typeof candidate["username"] === "string" &&
+      typeof candidate["fotoUrl"] === "string" &&
+      typeof candidate["activo"] === "boolean" &&
+      typeof rolRecord["id"] === "number" &&
+      typeof rolRecord["nombre"] === "string" &&
+      (candidate["permisos"] === undefined ||
+        Array.isArray(candidate["permisos"])) &&
+      typeof candidate["creadoEn"] === "string"
     );
   }
 }

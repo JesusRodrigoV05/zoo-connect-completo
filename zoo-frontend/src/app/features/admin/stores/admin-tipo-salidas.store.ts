@@ -10,6 +10,7 @@ import {
 } from "../models/entradas-salidas/transacciones.model";
 import { AdminTiposSalida } from "../services/entradas-salidas/admin-tipos-salida";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 type TipoSalidaState = {
   items: TipoSalida[];
@@ -54,10 +55,13 @@ export const TiposSalidaStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
+                error: (err: unknown) =>
                   patchState(store, {
                     loading: false,
-                    error: err.message || "Error al cargar tipos de salida",
+                    error: extractHttpErrorMessage(
+                      err,
+                      "Error al cargar tipos de salida",
+                    ),
                   }),
               }),
             );
@@ -79,9 +83,12 @@ export const TiposSalidaStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo crear el tipo");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -107,9 +114,12 @@ export const TiposSalidaStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo actualizar");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -131,8 +141,11 @@ export const TiposSalidaStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),

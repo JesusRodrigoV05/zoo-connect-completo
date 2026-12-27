@@ -8,7 +8,10 @@ import {
   UpdateDietaRequest,
 } from "../models/alimentacion.model";
 import { environment } from "@env";
-import { DietaAdapter } from "../adapters/alimentacion.adapter";
+import {
+  DietaAdapter,
+  DietaBackend,
+} from "../adapters/alimentacion.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -22,7 +25,9 @@ export class AlimentacionService {
       .set("page", page.toString())
       .set("size", size.toString());
 
-    return this.http.get<PaginatedResponse<unknown>>(`${this.apiUrl}/dietas`, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<DietaBackend>>(`${this.apiUrl}/dietas`, { params })
+      .pipe(
       map((res) => ({
         ...res,
         items: res.items.map((i) => DietaAdapter.fromBackend(i)),
@@ -32,21 +37,21 @@ export class AlimentacionService {
 
   getDietaById(id: number): Observable<Dieta> {
     return this.http
-      .get<any>(`${this.apiUrl}/dietas/${id}`)
+      .get<DietaBackend>(`${this.apiUrl}/dietas/${id}`)
       .pipe(map((item) => DietaAdapter.fromBackend(item)));
   }
 
   createDieta(data: CreateDietaRequest): Observable<Dieta> {
     const payload = DietaAdapter.toCreate(data);
     return this.http
-      .post<any>(`${this.apiUrl}/dietas`, payload)
+      .post<DietaBackend>(`${this.apiUrl}/dietas`, payload)
       .pipe(map((item) => DietaAdapter.fromBackend(item)));
   }
 
   updateDieta(id: number, data: UpdateDietaRequest): Observable<Dieta> {
     const payload = DietaAdapter.toCreate(data as CreateDietaRequest);
     return this.http
-      .put<any>(`${this.apiUrl}/dietas/${id}`, payload)
+      .put<DietaBackend>(`${this.apiUrl}/dietas/${id}`, payload)
       .pipe(map((item) => DietaAdapter.fromBackend(item)));
   }
 
@@ -56,7 +61,7 @@ export class AlimentacionService {
 
   getSugerenciaDieta(tareaId: number): Observable<Dieta> {
     return this.http
-      .get<any>(`${this.apiUrl}/${tareaId}/sugerencia-dieta`)
+      .get<DietaBackend>(`${this.apiUrl}/${tareaId}/sugerencia-dieta`)
       .pipe(map((item) => DietaAdapter.fromBackend(item)));
   }
 }

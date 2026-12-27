@@ -11,6 +11,7 @@ import {
 } from "../models/entradas-salidas/transacciones.model";
 import { AdminEntradas } from "../services/entradas-salidas/admin-entradas";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 import { AdminSalidas } from "../services/entradas-salidas/admin-salidas";
 import { Router } from "@angular/router";
 
@@ -59,8 +60,11 @@ export const TransaccionesStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),
@@ -85,10 +89,13 @@ export const TransaccionesStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
-                  const errorMsg = err.error?.detail || err.message || "No se pudo registrar la entrada";
+                error: (err: unknown) => {
+                  const errorMsg = extractHttpErrorMessage(
+                    err,
+                    "No se pudo registrar la entrada",
+                  );
                   toast.showError("Error", errorMsg);
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, { isSaving: false, error: errorMsg });
                 },
               }),
             ),
@@ -108,8 +115,11 @@ export const TransaccionesStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),
@@ -133,10 +143,13 @@ export const TransaccionesStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
-                  const errorMsg = err.error?.detail || err.message || "No se pudo registrar la salida";
+                error: (err: unknown) => {
+                  const errorMsg = extractHttpErrorMessage(
+                    err,
+                    "No se pudo registrar la salida",
+                  );
                   toast.showError("Error", errorMsg);
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, { isSaving: false, error: errorMsg });
                 },
               }),
             ),

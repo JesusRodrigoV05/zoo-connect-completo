@@ -4,6 +4,7 @@ import { rxMethod } from "@ngrx/signals/rxjs-interop";
 import { pipe, switchMap, tap } from "rxjs";
 import { tapResponse } from "@ngrx/operators";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 import { AdminTiposTarea } from "../../services/tareas/admin-tipos-tarea";
 import {
   CreateTipoTarea,
@@ -37,8 +38,11 @@ export const TiposTareaStore = signalStore(
             service.getTipos().pipe(
               tapResponse({
                 next: (items) => patchState(store, { items, loading: false }),
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),
@@ -58,10 +62,13 @@ export const TiposTareaStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
-                  const errorMsg = err.error?.detail || err.message || "No se pudo crear el tipo";
+                error: (err: unknown) => {
+                  const errorMsg = extractHttpErrorMessage(
+                    err,
+                    "No se pudo crear el tipo",
+                  );
                   toast.showError("Error", errorMsg);
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, { isSaving: false, error: errorMsg });
                 },
               }),
             ),
@@ -87,10 +94,13 @@ export const TiposTareaStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
-                  const errorMsg = err.error?.detail || err.message || "No se pudo actualizar";
+                error: (err: unknown) => {
+                  const errorMsg = extractHttpErrorMessage(
+                    err,
+                    "No se pudo actualizar",
+                  );
                   toast.showError("Error", errorMsg);
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, { isSaving: false, error: errorMsg });
                 },
               }),
             ),
@@ -111,8 +121,11 @@ export const TiposTareaStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),

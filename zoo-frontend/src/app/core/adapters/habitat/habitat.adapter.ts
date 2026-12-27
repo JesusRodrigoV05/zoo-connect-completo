@@ -155,15 +155,16 @@ export class HabitatAdapter {
    * @param obj - Objeto a validar
    * @returns true si es una respuesta válida del backend
    */
-  static isValidBackendResponse(obj: any): obj is HabitatBackendResponse {
+  static isValidBackendResponse(obj: unknown): obj is HabitatBackendResponse {
+    if (typeof obj !== "object" || obj === null) return false;
+    const candidate = obj as Record<string, unknown>;
     return (
-      obj &&
-      typeof obj.id_habitat === "number" &&
-      typeof obj.nombre_habitat === "string" &&
-      typeof obj.tipo_habitat === "string" &&
-      typeof obj.descripcion_habitat === "string" &&
-      typeof obj.condiciones_climaticas === "string" &&
-      typeof obj.is_active === "boolean"
+      typeof candidate["id_habitat"] === "number" &&
+      typeof candidate["nombre_habitat"] === "string" &&
+      typeof candidate["tipo_habitat"] === "string" &&
+      typeof candidate["descripcion_habitat"] === "string" &&
+      typeof candidate["condiciones_climaticas"] === "string" &&
+      typeof candidate["is_active"] === "boolean"
     );
   }
 
@@ -172,15 +173,16 @@ export class HabitatAdapter {
    * @param obj - Objeto a validar
    * @returns true si es un modelo válido del frontend
    */
-  static isValidFrontendModel(obj: any): obj is Habitat {
+  static isValidFrontendModel(obj: unknown): obj is Habitat {
+    if (typeof obj !== "object" || obj === null) return false;
+    const candidate = obj as Record<string, unknown>;
     return (
-      obj &&
-      typeof obj.id === "number" &&
-      typeof obj.nombre === "string" &&
-      typeof obj.tipo === "string" &&
-      typeof obj.descripcion === "string" &&
-      typeof obj.condicionesClimaticas === "string" &&
-      typeof obj.isActive === "boolean"
+      typeof candidate["id"] === "number" &&
+      typeof candidate["nombre"] === "string" &&
+      typeof candidate["tipo"] === "string" &&
+      typeof candidate["descripcion"] === "string" &&
+      typeof candidate["condicionesClimaticas"] === "string" &&
+      typeof candidate["isActive"] === "boolean"
     );
   }
 }

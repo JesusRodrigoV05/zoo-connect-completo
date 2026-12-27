@@ -1,29 +1,34 @@
 import {
+  HttpErrorResponse,
   HttpEvent,
   HttpHandlerFn,
   HttpInterceptorFn,
   HttpRequest,
-  HttpErrorResponse,
 } from "@angular/common/http";
-import { AuthStore } from "@stores/auth.store";
 import { inject } from "@angular/core";
 import {
-  Observable,
-  throwError,
   BehaviorSubject,
-  filter,
-  take,
-  switchMap,
+  Observable,
   catchError,
-  from,
+  filter,
   finalize,
+  from,
+  switchMap,
+  take,
+  throwError,
 } from "rxjs";
+import { AuthStore } from "@stores/auth.store";
+import { LoginResponse } from "@models/usuario/request_response.model";
 import { environment } from "@env";
 
+interface AuthStoreHandle {
+  refreshTokens(): Promise<LoginResponse>;
+  logoutSilently(): void;
+  accessToken(): string | null;
+}
+
 let isRefreshing = false;
-let refreshTokenSubject: BehaviorSubject<string | null> = new BehaviorSubject<
-  string | null
->(null);
+const refreshTokenSubject = new BehaviorSubject<string | null>(null);
 
 function resetRefreshState(): void {
   isRefreshing = false;
@@ -31,9 +36,9 @@ function resetRefreshState(): void {
 }
 
 function addAuthHeader(
-  request: HttpRequest<any>,
+  request: HttpRequest<unknown>,
   token: string,
-): HttpRequest<any> {
+): HttpRequest<unknown> {
   return request.clone({
     setHeaders: {
       Authorization: `Bearer ${token}`,
@@ -54,40 +59,34 @@ function isAuthRoute(url: string): boolean {
 }
 
 function handle401Error(
-  request: HttpRequest<any>,
+  request: HttpRequest<unknown>,
   next: HttpHandlerFn,
-  authStore: any,
-): Observable<HttpEvent<any>> {
+  authStore: AuthStoreHandle,
+): Observable<HttpEvent<unknown>> {
   if (isRefreshing) {
     return refreshTokenSubject.pipe(
       filter((token): token is string => token !== null),
       take(1),
-      switchMap((jwt) => {
-        return next(addAuthHeader(request, jwt));
-      }),
-      catchError((err) => {
+      switchMap((jwt) => next(addAuthHeader(request, jwt))),
+      catchError((err: unknown) => {
         authStore.logoutSilently();
         return throwError(() => err);
       }),
     );
-  } else {
-    isRefreshing = true;
-    refreshTokenSubject.next(null);
-
-    return from(authStore.refreshTokens()).pipe(
-      switchMap((response: any) => {
-        const newAccessToken = response.access_token;
-        refreshTokenSubject.next(newAccessToken);
-        return next(addAuthHeader(request, newAccessToken));
-      }),
-      catchError((error: any) => {
-        return throwError(() => error);
-      }),
-      finalize(() => {
-        resetRefreshState();
-      }),
-    );
   }
+
+  isRefreshing = true;
+  refreshTokenSubject.next(null);
+
+  return from(authStore.refreshTokens()).pipe(
+    switchMap((response: LoginResponse) => {
+      const newAccessToken = response.access_token;
+      refreshTokenSubject.next(newAccessToken);
+      return next(addAuthHeader(request, newAccessToken));
+    }),
+    catchError((error: unknown) => throwError(() => error)),
+    finalize(() => resetRefreshState()),
+  );
 }
 
 export const authInterceptor: HttpInterceptorFn = (
@@ -111,26 +110,22 @@ export const authInterceptor: HttpInterceptorFn = (
   }
 
   const token = authStore.accessToken();
-
   if (!token) {
     return next(modifiedReq);
   }
+
   const reqWithAuth = addAuthHeader(modifiedReq, token);
 
   return next(reqWithAuth).pipe(
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401) {
         if (isAuthRoute(reqWithAuth.url)) {
-          console.error("401 Error in auth route (possibly refresh):", reqWithAuth.url);
           if (reqWithAuth.url.endsWith("/auth/refresh")) {
             authStore.logoutSilently();
           }
           return throwError(() => error);
         }
         return handle401Error(modifiedReq, next, authStore);
-      }
-      if (error.status === 403) {
-        console.error("Forbidden request:", error);
       }
       return throwError(() => error);
     }),

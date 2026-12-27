@@ -5,6 +5,7 @@ import { pipe, switchMap, tap } from "rxjs";
 import { tapResponse } from "@ngrx/operators";
 import { AdminUnidadesMedida } from "../services/admin-unidades-medida";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 import {
   CreateUnidadMedida,
   UnidadMedida,
@@ -58,8 +59,11 @@ export const UnidadesMedidaStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             );
           }),
@@ -80,9 +84,12 @@ export const UnidadesMedidaStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo crear la unidad");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -108,9 +115,12 @@ export const UnidadesMedidaStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo actualizar la unidad");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -132,8 +142,11 @@ export const UnidadesMedidaStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),

@@ -7,7 +7,10 @@ import {
   CreateTareaRecurrente,
   TareaRecurrente,
 } from "../../models/tareas/tarea.model";
-import { TareaRecurrenteAdapter } from "../../adapters/tareas.adapter";
+import {
+  TareaRecurrenteAdapter,
+  TareaRecurrenteBackend,
+} from "../../adapters/tareas.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -27,7 +30,12 @@ export class AdminRecurrentes {
       .set("size", size)
       .set("include_inactive", includeInactive);
 
-    return this.http.get<PaginatedResponse<unknown>>(this.tareasRecurrentesUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<TareaRecurrenteBackend>>(
+        this.tareasRecurrentesUrl,
+        { params },
+      )
+      .pipe(
       map((response) => ({
         ...response,
         items: response.items.map((item) =>
@@ -39,14 +47,14 @@ export class AdminRecurrentes {
 
   getRecurrenteById(id: number): Observable<TareaRecurrente> {
     return this.http
-      .get<any>(`${this.tareasRecurrentesUrl}/${id}`)
+      .get<TareaRecurrenteBackend>(`${this.tareasRecurrentesUrl}/${id}`)
       .pipe(map((item) => TareaRecurrenteAdapter.fromBackend(item)));
   }
 
   createRecurrente(data: CreateTareaRecurrente): Observable<TareaRecurrente> {
     const payload = TareaRecurrenteAdapter.toCreate(data);
     return this.http
-      .post<any>(this.tareasRecurrentesUrl, payload)
+      .post<TareaRecurrenteBackend>(this.tareasRecurrentesUrl, payload)
       .pipe(map((item) => TareaRecurrenteAdapter.fromBackend(item)));
   }
 
@@ -58,7 +66,10 @@ export class AdminRecurrentes {
       data as CreateTareaRecurrente,
     );
     return this.http
-      .put<any>(`${this.tareasRecurrentesUrl}/${id}`, payload)
+      .put<TareaRecurrenteBackend>(
+        `${this.tareasRecurrentesUrl}/${id}`,
+        payload,
+      )
       .pipe(map((item) => TareaRecurrenteAdapter.fromBackend(item)));
   }
 

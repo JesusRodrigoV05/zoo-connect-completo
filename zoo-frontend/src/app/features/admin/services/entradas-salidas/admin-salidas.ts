@@ -7,7 +7,10 @@ import {
   SalidaInventario,
 } from "../../models/entradas-salidas/transacciones.model";
 import { PaginatedResponse } from "@models/common";
-import { SalidaAdapter } from "../../adapters/transacciones.adapter";
+import {
+  SalidaAdapter,
+  SalidaBackend,
+} from "../../adapters/transacciones.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -22,7 +25,9 @@ export class AdminSalidas {
     size: number = 50,
   ): Observable<PaginatedResponse<SalidaInventario>> {
     const params = new HttpParams().set("page", page).set("size", size);
-    return this.http.get<PaginatedResponse<unknown>>(this.salidasUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<SalidaBackend>>(this.salidasUrl, { params })
+      .pipe(
       map((res) => ({
         ...res,
         items: res.items.map((i) => SalidaAdapter.fromBackend(i)),
@@ -32,14 +37,14 @@ export class AdminSalidas {
 
   getSalidaById(id: number): Observable<SalidaInventario> {
     return this.http
-      .get<any>(`${this.salidasUrl}/${id}`)
+      .get<SalidaBackend>(`${this.salidasUrl}/${id}`)
       .pipe(map((item) => SalidaAdapter.fromBackend(item)));
   }
 
   createSalida(data: CreateSalidaRequest): Observable<SalidaInventario> {
     const payload = SalidaAdapter.toCreate(data);
     return this.http
-      .post<any>(this.salidasUrl, payload)
+      .post<SalidaBackend>(this.salidasUrl, payload)
       .pipe(map((item) => SalidaAdapter.fromBackend(item)));
   }
 }

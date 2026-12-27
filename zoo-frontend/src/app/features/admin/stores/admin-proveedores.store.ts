@@ -10,6 +10,7 @@ import {
 } from "../models/productos.model";
 import { AdminProveedores } from "../services/admin-proveedores";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 type ProveedorState = {
   items: Proveedor[];
@@ -54,8 +55,11 @@ export const ProveedoresStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             );
           }),
@@ -79,9 +83,12 @@ export const ProveedoresStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo registrar al proveedor");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -107,12 +114,15 @@ export const ProveedoresStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError(
                     "Error",
                     "No se pudo actualizar el proveedor",
                   );
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -134,8 +144,11 @@ export const ProveedoresStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),

@@ -8,7 +8,10 @@ import {
   TipoProducto,
   UpdateTipoProducto,
 } from "../models/productos.model";
-import { TipoProductoAdapter } from "../adapters/producto.adapter";
+import {
+  TipoProductoAdapter,
+  TipoProductoBackend,
+} from "../adapters/producto.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -28,7 +31,9 @@ export class AdminTipoProductos {
       .set("size", size)
       .set("include_inactive", includeInactive);
 
-    return this.http.get<PaginatedResponse<unknown>>(this.inventoryUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<TipoProductoBackend>>(this.inventoryUrl, { params })
+      .pipe(
       map((response) => ({
         ...response,
         items: response.items.map((item) =>
@@ -40,21 +45,21 @@ export class AdminTipoProductos {
 
   getTipoById(id: number): Observable<TipoProducto> {
     return this.http
-      .get<any>(`${this.inventoryUrl}/${id}`)
+      .get<TipoProductoBackend>(`${this.inventoryUrl}/${id}`)
       .pipe(map((item) => TipoProductoAdapter.fromBackend(item)));
   }
 
   createTipo(data: CreateTipoProducto): Observable<TipoProducto> {
     const payload = TipoProductoAdapter.toCreate(data);
     return this.http
-      .post<any>(this.inventoryUrl, payload)
+      .post<TipoProductoBackend>(this.inventoryUrl, payload)
       .pipe(map((item) => TipoProductoAdapter.fromBackend(item)));
   }
 
   updateTipo(id: number, data: UpdateTipoProducto): Observable<TipoProducto> {
     const payload = TipoProductoAdapter.toUpdate(data);
     return this.http
-      .put<any>(`${this.inventoryUrl}/${id}`, payload)
+      .put<TipoProductoBackend>(`${this.inventoryUrl}/${id}`, payload)
       .pipe(map((item) => TipoProductoAdapter.fromBackend(item)));
   }
 

@@ -8,7 +8,10 @@ import {
   UpdateTipoSalida,
 } from "../../models/entradas-salidas/transacciones.model";
 import { PaginatedResponse } from "@models/common";
-import { TipoSalidaAdapter } from "../../adapters/transacciones.adapter";
+import {
+  TipoSalidaAdapter,
+  TipoSalidaBackend,
+} from "../../adapters/transacciones.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -27,7 +30,9 @@ export class AdminTiposSalida {
       .set("page", page)
       .set("size", size)
       .set("include_inactive", includeInactive);
-    return this.http.get<PaginatedResponse<unknown>>(this.tiposSalidaUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<TipoSalidaBackend>>(this.tiposSalidaUrl, { params })
+      .pipe(
       map((res) => ({
         ...res,
         items: res.items.map((i) => TipoSalidaAdapter.fromBackend(i)),
@@ -37,13 +42,16 @@ export class AdminTiposSalida {
 
   createTipo(data: CreateTipoSalida): Observable<TipoSalida> {
     return this.http
-      .post<any>(this.tiposSalidaUrl, TipoSalidaAdapter.toCreate(data))
+      .post<TipoSalidaBackend>(
+        this.tiposSalidaUrl,
+        TipoSalidaAdapter.toCreate(data),
+      )
       .pipe(map((item) => TipoSalidaAdapter.fromBackend(item)));
   }
 
   updateTipo(id: number, data: UpdateTipoSalida): Observable<TipoSalida> {
     return this.http
-      .put<any>(
+      .put<TipoSalidaBackend>(
         `${this.tiposSalidaUrl}/${id}`,
         TipoSalidaAdapter.toUpdate(data),
       )

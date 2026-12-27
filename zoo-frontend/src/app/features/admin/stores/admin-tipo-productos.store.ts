@@ -10,6 +10,7 @@ import {
 } from "../models/productos.model";
 import { AdminTipoProductos } from "../services/admin-tipo-productos";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 type TipoState = {
   items: TipoProducto[];
@@ -58,8 +59,11 @@ export const TiposProductoStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             );
           }),
@@ -80,9 +84,12 @@ export const TiposProductoStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo crear");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -108,9 +115,12 @@ export const TiposProductoStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo actualizar");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -132,8 +142,11 @@ export const TiposProductoStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),

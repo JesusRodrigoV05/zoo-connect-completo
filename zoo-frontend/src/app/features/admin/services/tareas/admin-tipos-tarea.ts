@@ -7,7 +7,10 @@ import {
   TipoTarea,
   UpdateTipoTarea,
 } from "../../models/tareas/tarea.model";
-import { TipoTareaAdapter } from "../../adapters/tareas.adapter";
+import {
+  TipoTareaAdapter,
+  TipoTareaBackend,
+} from "../../adapters/tareas.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -21,7 +24,7 @@ export class AdminTiposTarea {
     let params = new HttpParams().set("include_inactive", includeInactive);
 
     return this.http
-      .get<any[]>(this.tipoTareaUrl, { params })
+      .get<TipoTareaBackend[]>(this.tipoTareaUrl, { params })
       .pipe(
         map((items) => items.map((item) => TipoTareaAdapter.fromBackend(item))),
       );
@@ -30,14 +33,14 @@ export class AdminTiposTarea {
   createTipo(data: CreateTipoTarea): Observable<TipoTarea> {
     const payload = TipoTareaAdapter.toCreate(data);
     return this.http
-      .post<any>(this.tipoTareaUrl, payload)
+      .post<TipoTareaBackend>(this.tipoTareaUrl, payload)
       .pipe(map((item) => TipoTareaAdapter.fromBackend(item)));
   }
 
   updateTipo(id: number, data: UpdateTipoTarea): Observable<TipoTarea> {
     const payload = TipoTareaAdapter.toUpdate(data);
     return this.http
-      .put<any>(`${this.tipoTareaUrl}/${id}`, payload)
+      .put<TipoTareaBackend>(`${this.tipoTareaUrl}/${id}`, payload)
       .pipe(map((item) => TipoTareaAdapter.fromBackend(item)));
   }
 

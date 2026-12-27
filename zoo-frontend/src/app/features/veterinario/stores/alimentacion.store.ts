@@ -4,6 +4,7 @@ import { rxMethod } from "@ngrx/signals/rxjs-interop";
 import { pipe, switchMap, tap } from "rxjs";
 import { tapResponse } from "@ngrx/operators";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 import {
   CreateDietaRequest,
   Dieta,
@@ -60,10 +61,13 @@ export const AlimentacionStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
+                error: (err: unknown) =>
                   patchState(store, {
                     loading: false,
-                    error: err.message || "Error al cargar dietas",
+                    error: extractHttpErrorMessage(
+                      err,
+                      "Error al cargar dietas",
+                    ),
                   }),
               }),
             );
@@ -82,12 +86,15 @@ export const AlimentacionStore = signalStore(
                     selectedDieta: dieta,
                     loading: false,
                   }),
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showWarning(
                     "Aviso",
                     "No se encontró dieta sugerida para esta tarea",
                   );
-                  patchState(store, { loading: false, error: err.message });
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -109,9 +116,12 @@ export const AlimentacionStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo registrar la dieta");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -137,9 +147,12 @@ export const AlimentacionStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo actualizar la dieta");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -161,8 +174,11 @@ export const AlimentacionStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),

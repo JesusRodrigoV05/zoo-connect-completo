@@ -3,9 +3,14 @@ import { inject } from "@angular/core";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
 import { pipe, switchMap, tap, finalize } from "rxjs";
 import { tapResponse } from "@ngrx/operators";
-import { Producto } from "../models/productos.model";
+import {
+  CreateProducto,
+  Producto,
+  UpdateProducto,
+} from "../models/productos.model";
 import { AdminInventario } from "../services/admin-inventario";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 type ProductFilters = {
   nombre: string | null;
@@ -85,10 +90,13 @@ export const ProductStore = signalStore(
                       total: response.total,
                       loading: false,
                     }),
-                  error: (err: any) =>
+                  error: (err: unknown) =>
                     patchState(store, {
                       loading: false,
-                      error: err.message || "Error al cargar productos",
+                      error: extractHttpErrorMessage(
+                        err,
+                        "Error al cargar productos",
+                      ),
                     }),
                 }),
               );
@@ -96,7 +104,7 @@ export const ProductStore = signalStore(
         ),
       ),
 
-      createProduct: rxMethod<{ data: any; file?: File }>(
+      createProduct: rxMethod<{ data: CreateProducto; file?: File }>(
         pipe(
           tap(() => patchState(store, { isSaving: true })),
           switchMap(({ data, file }) =>
@@ -113,9 +121,12 @@ export const ProductStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo crear el producto");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             ),
@@ -123,7 +134,11 @@ export const ProductStore = signalStore(
         ),
       ),
 
-      updateProduct: rxMethod<{ id: number; data: any; file?: File }>(
+      updateProduct: rxMethod<{
+        id: number;
+        data: UpdateProducto;
+        file?: File;
+      }>(
         pipe(
           tap(() => patchState(store, { isSaving: true })),
           switchMap(({ id, data, file }) => {
@@ -135,7 +150,7 @@ export const ProductStore = signalStore(
                 return [updatedProd];
               }),
               tapResponse({
-                next: (finalProduct: any) => {
+                next: (finalProduct: Producto | Producto[]) => {
                   const product = Array.isArray(finalProduct)
                     ? finalProduct[0]
                     : finalProduct;
@@ -151,9 +166,12 @@ export const ProductStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   toast.showError("Error", "No se pudo actualizar el producto");
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, {
+                    isSaving: false,
+                    error: extractHttpErrorMessage(err),
+                  });
                 },
               }),
             );
@@ -175,8 +193,11 @@ export const ProductStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),
@@ -197,10 +218,13 @@ export const ProductStore = signalStore(
                     loading: false,
                   });
                 },
-                error: (err: any) =>
+                error: (err: unknown) =>
                   patchState(store, {
                     loading: false,
-                    error: err.message || "Error al cargar alertas de stock",
+                    error: extractHttpErrorMessage(
+                      err,
+                      "Error al cargar alertas de stock",
+                    ),
                   }),
               }),
             );

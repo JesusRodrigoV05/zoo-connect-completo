@@ -15,6 +15,7 @@ import {
 } from "../../models/tareas/tarea.model";
 import { AdminRecurrentes } from "../../services/tareas/admin-recurrentes";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 type RecurrenteState = {
   items: TareaRecurrente[];
@@ -65,10 +66,13 @@ export const RecurrentesStore = signalStore(
                     total: res.total,
                     loading: false,
                   }),
-                error: (err: any) =>
+                error: (err: unknown) =>
                   patchState(store, {
                     loading: false,
-                    error: err.message || "Error al cargar rutinas",
+                    error: extractHttpErrorMessage(
+                      err,
+                      "Error al cargar rutinas",
+                    ),
                   }),
               }),
             );
@@ -90,10 +94,13 @@ export const RecurrentesStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
-                  const errorMsg = err.error?.detail || err.message || "No se pudo crear la tarea recurrente";
+                error: (err: unknown) => {
+                  const errorMsg = extractHttpErrorMessage(
+                    err,
+                    "No se pudo crear la tarea recurrente",
+                  );
                   toast.showError("Error", errorMsg);
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, { isSaving: false, error: errorMsg });
                 },
               }),
             ),
@@ -122,10 +129,13 @@ export const RecurrentesStore = signalStore(
                     isSaving: false,
                   }));
                 },
-                error: (err: any) => {
-                  const errorMsg = err.error?.detail || err.message || "No se pudo actualizar";
+                error: (err: unknown) => {
+                  const errorMsg = extractHttpErrorMessage(
+                    err,
+                    "No se pudo actualizar",
+                  );
                   toast.showError("Error", errorMsg);
-                  patchState(store, { isSaving: false, error: err.message });
+                  patchState(store, { isSaving: false, error: errorMsg });
                 },
               }),
             ),
@@ -147,8 +157,11 @@ export const RecurrentesStore = signalStore(
                     loading: false,
                   }));
                 },
-                error: (err: any) =>
-                  patchState(store, { loading: false, error: err.message }),
+                error: (err: unknown) =>
+                  patchState(store, {
+                    loading: false,
+                    error: extractHttpErrorMessage(err),
+                  }),
               }),
             ),
           ),

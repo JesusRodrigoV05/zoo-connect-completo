@@ -7,7 +7,10 @@ import {
   CreateEntradaRequest,
   EntradaInventario,
 } from "../../models/entradas-salidas/transacciones.model";
-import { EntradaAdapter } from "../../adapters/transacciones.adapter";
+import {
+  EntradaAdapter,
+  EntradaBackend,
+} from "../../adapters/transacciones.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -22,7 +25,9 @@ export class AdminEntradas {
     size: number = 50,
   ): Observable<PaginatedResponse<EntradaInventario>> {
     const params = new HttpParams().set("page", page).set("size", size);
-    return this.http.get<PaginatedResponse<unknown>>(this.entradasUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<EntradaBackend>>(this.entradasUrl, { params })
+      .pipe(
       map((res) => ({
         ...res,
         items: res.items.map((i) => EntradaAdapter.fromBackend(i)),
@@ -33,7 +38,7 @@ export class AdminEntradas {
   createEntrada(data: CreateEntradaRequest): Observable<EntradaInventario> {
     const payload = EntradaAdapter.toCreate(data);
     return this.http
-      .post<any>(this.entradasUrl, payload)
+      .post<EntradaBackend>(this.entradasUrl, payload)
       .pipe(map((item) => EntradaAdapter.fromBackend(item)));
   }
 }

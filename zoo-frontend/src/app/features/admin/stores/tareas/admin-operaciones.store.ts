@@ -13,6 +13,7 @@ import { CreateTareaManual, Tarea } from "../../models/tareas/tarea.model";
 import { AdminOperacionesTarea } from "../../services/tareas/admin-operaciones-tarea";
 import { Usuario } from "@models/usuario";
 import { ShowToast } from "@app/shared/services";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 type TareasPendientesState = {
   sinAsignar: Tarea[];
@@ -92,12 +93,13 @@ export const TareasPendientesStore = signalStore(
                     sinAsignar: res.items,
                     loadingSinAsignar: false,
                   }),
-                error: (err: any) =>
+                error: (err: unknown) =>
                   patchState(store, {
                     loadingSinAsignar: false,
-                    error:
-                      err?.error?.message ||
+                    error: extractHttpErrorMessage(
+                      err,
                       "Error cargando tareas sin asignar",
+                    ),
                   }),
               }),
             ),
@@ -118,11 +120,13 @@ export const TareasPendientesStore = signalStore(
                     asignadasHoy: res.items,
                     loadingAsignadasHoy: false,
                   }),
-                error: (err: any) =>
+                error: (err: unknown) =>
                   patchState(store, {
                     loadingAsignadasHoy: false,
-                    error:
-                      err?.error?.message || "Error cargando tareas de hoy",
+                    error: extractHttpErrorMessage(
+                      err,
+                      "Error cargando tareas de hoy",
+                    ),
                   }),
               }),
             ),
@@ -143,9 +147,12 @@ export const TareasPendientesStore = signalStore(
                     asignadasHoy: [tareaActualizada, ...state.asignadasHoy],
                   }));
                 },
-                error: (err: any) =>
+                error: (err: unknown) =>
                   patchState(store, {
-                    error: err?.error?.message || "Error al asignar tarea",
+                    error: extractHttpErrorMessage(
+                      err,
+                      "Error al asignar tarea",
+                    ),
                   }),
               }),
             ),
@@ -176,11 +183,14 @@ export const TareasPendientesStore = signalStore(
                     loadingAsignadasHoy: false,
                   });
                 },
-                error: (err: any) => {
+                error: (err: unknown) => {
                   patchState(store, {
                     loadingSinAsignar: false,
                     loadingAsignadasHoy: false,
-                    error: err?.error?.message || "Error cargando el dashboard",
+                    error: extractHttpErrorMessage(
+                      err,
+                      "Error cargando el dashboard",
+                    ),
                   });
                 },
               }),
@@ -208,8 +218,11 @@ export const TareasPendientesStore = signalStore(
                     }));
                   }
                 },
-                error: (err: any) => {
-                  const errorMsg = err?.error?.detail || err?.error?.message || err?.message || "No se pudo crear la tarea";
+                error: (err: unknown) => {
+                  const errorMsg = extractHttpErrorMessage(
+                    err,
+                    "No se pudo crear la tarea",
+                  );
                   toast.showError("Error", errorMsg);
                   patchState(store, { error: errorMsg });
                 },

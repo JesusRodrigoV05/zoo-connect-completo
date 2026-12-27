@@ -8,7 +8,7 @@ import {
   Producto,
   UpdateProducto,
 } from "../models/productos.model";
-import { ProductoAdapter } from "../adapters/producto.adapter";
+import { ProductoAdapter, ProductoBackend } from "../adapters/producto.adapter";
 
 @Injectable({
   providedIn: "root",
@@ -39,7 +39,9 @@ export class AdminInventario {
       params = params.set("tipo_producto_id", tipoProductoId);
     }
 
-    return this.http.get<PaginatedResponse<unknown>>(this.inventoryUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<ProductoBackend>>(this.inventoryUrl, { params })
+      .pipe(
       map((response) => ({
         ...response,
         items: response.items.map((item) =>
@@ -51,7 +53,7 @@ export class AdminInventario {
 
   getProductById(id: number): Observable<Producto> {
     return this.http
-      .get<any>(`${this.inventoryUrl}/${id}`)
+      .get<ProductoBackend>(`${this.inventoryUrl}/${id}`)
       .pipe(map((item) => ProductoAdapter.fromBackend(item)));
   }
 
@@ -69,14 +71,14 @@ export class AdminInventario {
     }
 
     return this.http
-      .post<any>(this.inventoryUrl, formData)
+      .post<ProductoBackend>(this.inventoryUrl, formData)
       .pipe(map((item) => ProductoAdapter.fromBackend(item)));
   }
 
   updateProduct(id: number, productData: UpdateProducto): Observable<Producto> {
     const payload = ProductoAdapter.toUpdate(productData);
     return this.http
-      .put<any>(`${this.inventoryUrl}/${id}`, payload)
+      .put<ProductoBackend>(`${this.inventoryUrl}/${id}`, payload)
       .pipe(map((item) => ProductoAdapter.fromBackend(item)));
   }
 
@@ -85,7 +87,7 @@ export class AdminInventario {
     formData.append("file", file);
 
     return this.http
-      .put<any>(`${this.inventoryUrl}/${id}/imagen`, formData)
+      .put<ProductoBackend>(`${this.inventoryUrl}/${id}/imagen`, formData)
       .pipe(map((item) => ProductoAdapter.fromBackend(item)));
   }
 
@@ -95,7 +97,7 @@ export class AdminInventario {
 
   deleteProductImage(id: number): Observable<Producto> {
     return this.http
-      .delete<any>(`${this.inventoryUrl}/${id}/imagen`)
+      .delete<ProductoBackend>(`${this.inventoryUrl}/${id}/imagen`)
       .pipe(map((item) => ProductoAdapter.fromBackend(item)));
   }
 
@@ -105,7 +107,9 @@ export class AdminInventario {
   ): Observable<PaginatedResponse<Producto>> {
     let params = new HttpParams().set("page", page).set("size", size);
 
-    return this.http.get<PaginatedResponse<unknown>>(this.alertasStockUrl, { params }).pipe(
+    return this.http
+      .get<PaginatedResponse<ProductoBackend>>(this.alertasStockUrl, { params })
+      .pipe(
       map((response) => ({
         ...response,
         items: response.items.map((item) =>
