@@ -1,11 +1,10 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
+  OnInit,
   signal,
-  viewChild,
 } from "@angular/core";
 import { Validators, FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { MessageModule } from "primeng/message";
@@ -20,18 +19,19 @@ import { AdminHabitat } from "@app/features/admin/services/admin-habitat";
 import { catchError, finalize } from "rxjs/operators";
 import { Habitat } from "@app/core/models/habitat";
 import { CardModule } from "primeng/card";
-import { MainContainer } from "@app/shared/components/main-container";
 import { ButtonModule } from "primeng/button";
 import { StepperModule } from "primeng/stepper";
-import { FileUpload, FileUploadModule } from "primeng/fileupload";
 import {
   AdminHabitatsMedia,
   HabitatMediaMetadata,
 } from "@app/features/admin/services/media";
 import { forkJoin, Observable, of } from "rxjs";
 import { HabitatMediaResponse } from "@adapters/habitat";
-import { ImageModule } from "primeng/image";
 import { OnboardingService } from "@app/shared/services/onboarding.service";
+import {
+  MediaGalleryItem,
+  MediaUploader,
+} from "@app/shared/components/media-uploader/media-uploader";
 
 @Component({
   selector: "app-crear-habitat",
@@ -45,14 +45,13 @@ import { OnboardingService } from "@app/shared/services/onboarding.service";
     CardModule,
     ButtonModule,
     StepperModule,
-    FileUploadModule,
-    ImageModule,
+    MediaUploader,
   ],
   templateUrl: "./crear-habitat.html",
   styleUrl: "./crear-habitat.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export default class CrearHabitat {
+export default class CrearHabitat implements OnInit {
   private readonly zooToast = inject(ShowToast);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -67,17 +66,16 @@ export default class CrearHabitat {
   protected readonly isEditMode = signal(false);
   protected readonly createdHabitatId = signal<number | null>(null);
   protected selectedFiles = signal<File[]>([]);
-  fileUploader = viewChild<FileUpload>("fileUploader");
   activo: boolean | null = null;
   protected existingMedia = signal<HabitatMediaResponse[]>([]);
-
-  protected readonly finalizarLabel = computed(() =>
-    this.isProcessing() ? "Procesando..." : "Finalizar",
+  protected readonly galleryItems = computed<MediaGalleryItem[]>(() =>
+    this.existingMedia().map((media) => ({
+      id: media.id_media_habitat,
+      url: media.url_habitat,
+      title: media.titulo_media_habitat,
+    })),
   );
 
-  protected readonly finalizarIcon = computed(() =>
-    this.isProcessing() ? "pi pi-spin pi-spinner" : "pi pi-check",
-  );
   protected readonly pageTitle = computed(() =>
     this.isEditMode() ? "Editar Hábitat" : "Crear Nuevo Hábitat",
   );
@@ -182,7 +180,7 @@ export default class CrearHabitat {
     this.isProcessing.set(true);
     const habitatData: Omit<Habitat, "id"> = {
       ...(this.habitatForm.value as Omit<Habitat, "id" | "isActive">),
-      isActive: this.activo!,
+      isActive: this.activo ?? true,
     };
 
     if (this.isEditMode()) {
@@ -213,9 +211,8 @@ export default class CrearHabitat {
     }
   }
 
-  protected updateSelectedFiles() {
-    const currentFiles = this.fileUploader()?.files || [];
-    this.selectedFiles.set(currentFiles);
+  protected onSelectedFilesChange(files: File[]): void {
+    this.selectedFiles.set(files);
   }
 
   protected finishCreation(): void {

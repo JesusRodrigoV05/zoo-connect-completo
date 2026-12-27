@@ -1,12 +1,10 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
   OnInit,
   signal,
-  viewChild,
 } from "@angular/core";
 import { Validators, FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { DatePickerModule } from "primeng/datepicker";
@@ -23,10 +21,12 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { AdminAnimales } from "@app/features/admin/services/admin-animales";
 import { catchError, finalize } from "rxjs/operators";
 import { MessageModule } from "primeng/message";
-import { ImageModule } from "primeng/image";
-import { FileUpload, FileUploadModule } from "primeng/fileupload";
 import { StepperModule } from "primeng/stepper";
 import { NgTemplateOutlet } from "@angular/common";
+import {
+  MediaGalleryItem,
+  MediaUploader,
+} from "@app/shared/components/media-uploader/media-uploader";
 import {
   AdminAnimalesMultimedia,
   AnimalMediaMetadata,
@@ -45,8 +45,6 @@ import { OnboardingService } from "@app/shared/services/onboarding.service";
     CardModule,
     ButtonModule,
     StepperModule,
-    FileUploadModule,
-    ImageModule,
     InputTextModule,
     FloatLabel,
     CheckboxModule,
@@ -54,6 +52,7 @@ import { OnboardingService } from "@app/shared/services/onboarding.service";
     SelectModule,
     TextareaModule,
     MessageModule,
+    MediaUploader,
   ],
   templateUrl: "./crear-animal.html",
   styleUrl: "./crear-animal.scss",
@@ -82,7 +81,13 @@ export default class CrearAnimal implements OnInit {
   );
   protected readonly selectedFiles = signal<File[]>([]);
   protected readonly existingMedia = signal<MediaAnimal[]>([]);
-  protected fileUploader = viewChild<FileUpload>("fileUploader");
+  protected readonly galleryItems = computed<MediaGalleryItem[]>(() =>
+    this.existingMedia().map((media) => ({
+      id: media.id_media,
+      url: media.url,
+      title: media.titulo,
+    })),
+  );
 
   protected readonly pageTitle = computed(() =>
     this.isEditMode() ? "Editar Animal" : "Crear Nuevo Animal",
@@ -93,12 +98,6 @@ export default class CrearAnimal implements OnInit {
       : this.isEditMode()
         ? "Guardar y Continuar"
         : "Crear y Continuar",
-  );
-  protected readonly finalizarLabel = computed(() =>
-    this.isProcessing() ? "Procesando..." : "Finalizar",
-  );
-  protected readonly finalizarIcon = computed(() =>
-    this.isProcessing() ? "pi pi-spin pi-spinner" : "pi pi-check",
   );
 
   protected readonly estadosOperativos = Object.values(EstadoOperativo).map(
@@ -170,6 +169,9 @@ export default class CrearAnimal implements OnInit {
 
   private formatDate(date: string | Date): string {
     if (!date) return "";
+    if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}/.test(date)) {
+      return date.slice(0, 10);
+    }
 
     const d = new Date(date);
 
@@ -260,9 +262,8 @@ export default class CrearAnimal implements OnInit {
       });
   }
 
-  protected updateSelectedFiles() {
-    const currentFiles = this.fileUploader()?.files || [];
-    this.selectedFiles.set(currentFiles);
+  protected onSelectedFilesChange(files: File[]): void {
+    this.selectedFiles.set(files);
   }
 
   protected finishCreation(): void {

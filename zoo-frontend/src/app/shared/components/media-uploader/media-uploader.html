@@ -1,0 +1,102 @@
+<p-card class="crear-form-card">
+  <ng-template pTemplate="header">
+    <div [class]="headerClasses()">
+      <h2>Subir Imágenes</h2>
+      <p class="subtitle">
+        Paso 2: Añade imágenes para
+        <strong>{{ entityName() }}</strong>
+      </p>
+      <p-button
+        type="button"
+        label="Tour guiado"
+        icon="pi pi-question-circle"
+        severity="contrast"
+        [rounded]="true"
+        (click)="startTour.emit()"
+      />
+    </div>
+  </ng-template>
+
+  @if (isEditMode() && existingMedia().length > 0) {
+  <div class="form-section">
+    <div class="section-header-row">
+      <h4>{{ galleryTitle() }}</h4>
+      <span class="counter-badge">{{ existingMedia().length }} imágenes</span>
+    </div>
+    <div class="galeria-grid">
+      @for (media of existingMedia(); track media.id) {
+      <div class="galeria-item">
+        <p-image
+          [src]="media.url"
+          [alt]="media.title"
+          width="100"
+          [preview]="true"
+        />
+        <span class="galeria-titulo">{{ media.title }}</span>
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [rounded]="true"
+          [outlined]="true"
+          (click)="deleteMedia.emit(media.id)"
+          [disabled]="isProcessing()"
+          pTooltip="Eliminar imagen"
+        />
+      </div>
+      }
+    </div>
+  </div>
+  <hr class="form-separator" />
+  }
+
+  <div [class]="sectionClasses()">
+    <h4>
+      @if (isEditMode()) { Añadir Nuevas Imágenes } @else { Galería de Imágenes
+      }
+    </h4>
+    <p-fileupload
+      #fileUploader
+      mode="advanced"
+      [customUpload]="true"
+      [multiple]="true"
+      accept="image/*"
+      [maxFileSize]="maxFileSize()"
+      chooseLabel="Elegir"
+      name="files[]"
+      [showUploadButton]="false"
+      [showCancelButton]="false"
+      (onSelect)="syncSelectedFiles()"
+      (onRemove)="syncSelectedFiles()"
+      (onClear)="syncSelectedFiles()"
+      [disabled]="isProcessing()"
+    >
+      <ng-template #empty>
+        <div class="uploader-empty-state">
+          <i class="pi pi-cloud-upload"></i>
+          <p>Arrastra y suelta imágenes aquí</p>
+        </div>
+      </ng-template>
+    </p-fileupload>
+  </div>
+
+  <div class="form-actions">
+    <p-button
+      type="button"
+      label="Atrás"
+      icon="pi pi-arrow-left"
+      [rounded]="true"
+      severity="secondary"
+      (click)="back.emit()"
+      [disabled]="isProcessing()"
+    />
+    <p-button
+      type="button"
+      [rounded]="true"
+      (click)="finish.emit()"
+      iconPos="right"
+      [label]="finalizarLabel()"
+      [icon]="finalizarIcon()"
+      [disabled]="isProcessing()"
+    />
+  </div>
+</p-card>

@@ -139,116 +139,20 @@
 
     <p-step-panel [value]="2">
       <ng-template #content let-activateCallback="activateCallback">
-        <p-card class="crear-form-card">
-          <ng-template pTemplate="header">
-            <div class="card-header tour-habitat-step2-header">
-              <h2>Subir Imágenes</h2>
-              <p class="subtitle">
-                Paso 2: Añade imágenes para
-                <strong>{{ habitatForm.value.nombre }}</strong>
-              </p>
-              <p-button
-                type="button"
-                label="Tour guiado"
-                icon="pi pi-question-circle"
-                severity="contrast"
-                [rounded]="true"
-                (click)="startGuidedTour()"
-              />
-            </div>
-          </ng-template>
-
-          @if (isEditMode() && existingMedia().length > 0) {
-          <div class="form-section">
-            <div class="section-header-row">
-              <h4>Galería del Hábitat</h4>
-              <span class="counter-badge"
-                >{{ existingMedia().length }} imágenes</span
-              >
-            </div>
-
-            <div class="media-grid">
-              @for (media of existingMedia(); track media.id_media_habitat) {
-              <div class="media-card">
-                <div class="image-container">
-                  <p-image
-                    [src]="media.url_habitat"
-                    [alt]="media.titulo_media_habitat"
-                    imageClass="gallery-img"
-                    styleClass="full-width-image"
-                    [preview]="true"
-                  />
-
-                  <div class="card-actions-overlay">
-                    <p-button
-                      icon="pi pi-trash"
-                      severity="danger"
-                      [rounded]="true"
-                      (click)="onDeleteMedia(media.id_media_habitat)"
-                      [disabled]="isProcessing()"
-                      pTooltip="Eliminar imagen"
-                      tooltipPosition="left"
-                    />
-                  </div>
-                </div>
-              </div>
-              }
-            </div>
-          </div>
-          <hr class="form-separator" />
-          }
-
-          <div class="form-section tour-habitat-step2-section">
-            <h4>
-              @if (isEditMode()) { Añadir Nuevas Imágenes } @else { Galería de
-              Imágenes }
-            </h4>
-            <p-fileupload
-              #fileUploader
-              mode="advanced"
-              [customUpload]="true"
-              [multiple]="true"
-              accept="image/*"
-              maxFileSize="2000000"
-              chooseLabel="Elegir"
-              name="files[]"
-              [showUploadButton]="false"
-              [showCancelButton]="false"
-              (onSelect)="updateSelectedFiles()"
-              (onRemove)="updateSelectedFiles()"
-              (onClear)="updateSelectedFiles()"
-              [disabled]="isProcessing()"
-            >
-              <ng-template #empty>
-                <div class="uploader-empty-state">
-                  <i class="pi pi-cloud-upload"></i>
-                  <p>Arrastra y suelta imágenes aquí</p>
-                </div>
-              </ng-template>
-            </p-fileupload>
-          </div>
-
-          <div class="form-actions">
-            <p-button
-              type="button"
-              label="Atrás"
-              icon="pi pi-arrow-left"
-              [rounded]="true"
-              severity="secondary"
-              (click)="activeStep.set(1)"
-              [disabled]="isProcessing()"
-            />
-            <p-button
-              type="button"
-              [rounded]="true"
-              (click)="finishCreation()"
-              iconPos="right"
-              [label]="finalizarLabel()"
-              [icon]="finalizarIcon()"
-              [disabled]="isProcessing()"
-            />
-          </div>
-        </p-card>
+        <zoo-media-uploader
+          [entityName]="habitatForm.value.nombre ?? ''"
+          [isEditMode]="isEditMode()"
+          [isProcessing]="isProcessing()"
+          [existingMedia]="galleryItems()"
+          galleryTitle="Galería del Hábitat"
+          headerTourClass="tour-habitat-step2-header"
+          sectionTourClass="tour-habitat-step2-section"
+          (filesChange)="onSelectedFilesChange($event)"
+          (deleteMedia)="onDeleteMedia($event)"
+          (back)="activeStep.set(1)"
+          (finish)="finishCreation()"
+          (startTour)="startGuidedTour()"
+        />
       </ng-template>
     </p-step-panel>
   </p-step-panels>
