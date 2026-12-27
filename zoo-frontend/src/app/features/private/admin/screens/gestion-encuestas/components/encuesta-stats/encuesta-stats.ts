@@ -11,7 +11,7 @@ import { FormsModule } from "@angular/forms";
 import { AdminEncuestas } from "@app/features/private/admin/services/admin-encuestas";
 import { ChartModule } from "primeng/chart";
 import { SelectButtonModule } from "primeng/selectbutton";
-import { switchMap } from "rxjs";
+import { catchError, of, switchMap } from "rxjs";
 
 type SupportedChartType = "bar" | "pie" | "doughnut" | "line";
 
@@ -29,7 +29,9 @@ export default class EncuestaStats {
 
   statsRequest = toSignal(
     toObservable(this.id).pipe(
-      switchMap((id) => this.surveyService.getStats(id)),
+      switchMap((id) =>
+        this.surveyService.getStats(id).pipe(catchError(() => of(null))),
+      ),
     ),
   );
 

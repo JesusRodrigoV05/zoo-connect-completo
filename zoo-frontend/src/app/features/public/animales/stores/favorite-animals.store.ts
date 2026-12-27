@@ -17,6 +17,7 @@ import { pipe, switchMap, tap } from "rxjs";
 import { tapResponse } from "@ngrx/operators";
 import { Animal } from "@models/animales";
 import { FavoriteAnimals } from "../services/favorite-animals";
+import { AuthStore } from "@stores/auth.store";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
 
 type FavoritesState = {
@@ -49,7 +50,6 @@ export const FavoriteStore = signalStore(
           service.getFavoriteAnimals().pipe(
             tapResponse({
               next: (animals) => {
-                console.info("Mis favoritos", animals);
                 patchState(
                   store,
                   setAllEntities(animals, { selectId: (a) => a.id_animal }),
@@ -74,7 +74,7 @@ export const FavoriteStore = signalStore(
             patchState(store, removeEntity(animal.id_animal));
             return service.removeFavoriteAnimal(animal.id_animal).pipe(
               tapResponse({
-                next: () => console.log("Eliminado de favoritos"),
+                next: () => undefined,
                 error: () =>
                   patchState(
                     store,
@@ -89,7 +89,7 @@ export const FavoriteStore = signalStore(
             );
             return service.addFavoriteAnimal(animal.id_animal).pipe(
               tapResponse({
-                next: () => console.log("Agregado a favoritos"),
+                next: () => undefined,
                 error: () => patchState(store, removeEntity(animal.id_animal)),
               }),
             );
@@ -100,7 +100,10 @@ export const FavoriteStore = signalStore(
   })),
   withHooks({
     onInit: (store) => {
-      store.loadFavorites();
+      const authStore = inject(AuthStore);
+      if (authStore.isAuthenticated()) {
+        store.loadFavorites();
+      }
     },
   }),
 );

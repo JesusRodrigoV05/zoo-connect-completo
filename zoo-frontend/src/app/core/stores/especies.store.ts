@@ -1,5 +1,4 @@
-import { computed } from "@angular/core";
-import { inject } from "@angular/core/primitives/di";
+import { computed, inject } from "@angular/core";
 import { AdminEspecies } from "@app/features/private/admin/services/admin-especies";
 import { Especie } from "@models/animales";
 import {
@@ -9,7 +8,8 @@ import {
   withMethods,
   withState,
 } from "@ngrx/signals";
-import { finalize, pipe, switchMap, tap } from "rxjs";
+import { tapResponse } from "@ngrx/operators";
+import { pipe, switchMap, tap } from "rxjs";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
 
 type EspecieState = {
@@ -33,18 +33,21 @@ export const EspecieStore = signalStore(
         tap(() => patchState(store, { isLoading: true, error: null })),
         switchMap(() =>
           adminEspecies.getAllSpecies(1, 100).pipe(
-            tap({
+            tapResponse({
               next: (response) => {
-                patchState(store, { especies: response.items });
+                patchState(store, {
+                  especies: response.items,
+                  isLoading: false,
+                });
               },
               error: (e) => {
                 console.error("Error cargando especies", e);
                 patchState(store, {
                   error: "No se pudo cargar la lista de especies",
+                  isLoading: false,
                 });
               },
             }),
-            finalize(() => patchState(store, { isLoading: false })),
           ),
         ),
       ),

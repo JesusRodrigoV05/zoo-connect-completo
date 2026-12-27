@@ -1,5 +1,4 @@
-import { computed } from "@angular/core";
-import { inject } from "@angular/core/primitives/di";
+import { computed, inject } from "@angular/core";
 import { AdminHabitat } from "@app/features/private/admin/services/admin-habitat";
 import { Habitat } from "@models/habitat";
 import {
@@ -9,8 +8,9 @@ import {
   withMethods,
   withState,
 } from "@ngrx/signals";
+import { tapResponse } from "@ngrx/operators";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
-import { finalize, pipe, switchMap, tap } from "rxjs";
+import { pipe, switchMap, tap } from "rxjs";
 
 type HabitatState = {
   habitats: Habitat[];
@@ -33,18 +33,21 @@ export const HabitatStore = signalStore(
         tap(() => patchState(store, { isLoading: true, error: null })),
         switchMap(() =>
           adminHabitat.getAllHabitats(1, 100).pipe(
-            tap({
+            tapResponse({
               next: (response) => {
-                patchState(store, { habitats: response.items });
+                patchState(store, {
+                  habitats: response.items,
+                  isLoading: false,
+                });
               },
               error: (e) => {
                 console.error("Error cargando hábitats", e);
                 patchState(store, {
                   error: "No se pudo cargar la lista de hábitats",
+                  isLoading: false,
                 });
               },
             }),
-            finalize(() => patchState(store, { isLoading: false })),
           ),
         ),
       ),

@@ -4,9 +4,10 @@ import { AsyncPipe, DatePipe } from '@angular/common';
 import { DataViewModule, DataViewLazyLoadEvent, DataViewPageEvent } from 'primeng/dataview';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
+import { Auditoria as AuditoriaModel } from '@models/auditoria';
 import { PaginatedResponse } from '@models/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { startWith, switchMap, tap } from 'rxjs';
+import { catchError, of, startWith, switchMap, tap } from 'rxjs';
 import { MainContainer } from '@app/shared/components/main-container';
 
 @Component({
@@ -28,7 +29,7 @@ export default class Auditoria {
   protected isLoading = signal(true);
   protected paginationState = signal<DataViewPageEvent>({ first: 0, rows: 10 });
 
-  private initialResponse: PaginatedResponse<Auditoria> = {
+  private initialResponse: PaginatedResponse<AuditoriaModel> = {
     items: [],
     total: 0,
     page: 1,
@@ -39,7 +40,9 @@ export default class Auditoria {
   private auditoriaResponse$ = toObservable(this.paginationState).pipe(
     tap(() => this.isLoading.set(true)),
     switchMap((state) =>
-      this.auditService.getAuditLogs(state.first / state.rows + 1, state.rows)
+      this.auditService
+        .getAuditLogs(state.first / state.rows + 1, state.rows)
+        .pipe(catchError(() => of(this.initialResponse)))
     ),
     tap(() => this.isLoading.set(false)),
     startWith(this.initialResponse)
