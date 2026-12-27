@@ -353,3 +353,10 @@ def test_worker_retries_and_dlq_with_real_create_audit_log_failure(monkeypatch):
     assert worker.get_metrics()["persist_failures"] == worker.MAX_PERSIST_RETRIES
     assert worker.get_metrics()["dlq_count"] == 1
 
+
+def test_report_service_enables_jinja2_autoescape():
+    assert report_service.env.autoescape("operativo/diario.html") is True
+    assert report_service.env.autoescape("veterinaria/ficha_clinica.html") is True
+    assert report_service.env.autoescape("inventario/kardex.html") is True
+
+

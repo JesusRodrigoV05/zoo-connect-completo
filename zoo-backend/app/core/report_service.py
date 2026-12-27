@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from datetime import datetime, date
 from typing import List, Optional
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 try:
     from weasyprint import HTML, CSS
     WEASYPRINT_AVAILABLE = True
@@ -27,7 +27,10 @@ TEMPLATE_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "templates" / "assets"
 CSS_DIR = BASE_DIR / "templates" / "css"
 
-env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)))
+env = Environment(
+    loader=FileSystemLoader(str(TEMPLATE_DIR)),
+    autoescape=select_autoescape(["html", "xml"]),
+)
 
 
 def _safe_text(value) -> str:
