@@ -3,53 +3,47 @@ import {
   Component,
   computed,
   inject,
-  afterNextRender,
   OnInit,
   signal,
 } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import {
-  Validators,
+  AbstractControl,
+  FormArray,
   FormBuilder,
-  FormControl,
+  FormGroup,
   ReactiveFormsModule,
   ValidatorFn,
-  FormArray,
-  AbstractControl,
-  FormGroup,
+  Validators,
 } from "@angular/forms";
+import { NgTemplateOutlet } from "@angular/common";
+import { ActivatedRoute, Router } from "@angular/router";
+import { forkJoin, Observable, of } from "rxjs";
+import { finalize } from "rxjs/operators";
 import { DatePickerModule } from "primeng/datepicker";
 import { MessageModule } from "primeng/message";
 import { InputTextModule } from "primeng/inputtext";
 import { FloatLabel } from "primeng/floatlabel";
 import { TextareaModule } from "primeng/textarea";
-import { NgTemplateOutlet } from "@angular/common";
 import { DialogModule } from "primeng/dialog";
-import { ShowToast } from "@app/shared/services";
-import { ActivatedRoute, Router } from "@angular/router";
-import { AgregarPregunta, PreguntaDialogResult } from "../agregar-pregunta";
-import { AdminEncuestas } from "@app/features/admin/services/admin-encuestas";
-import { finalize } from "rxjs/operators";
 import { CardModule } from "primeng/card";
 import { ButtonModule } from "primeng/button";
-import { AccordionModule } from "primeng/accordion";
-import { TooltipModule } from "primeng/tooltip";
+import { ShowToast } from "@app/shared/services";
 import { Loader } from "@app/shared/components";
-import { CreatePregunta, Encuesta } from "@models/encuestas";
-import { forkJoin, Observable, of } from "rxjs";
 import { ZooConfirmationService } from "@app/shared/services/zoo-confirmation-service";
 import { OnboardingService } from "@app/shared/services/onboarding.service";
-
-type OpcionFormValue = {
-  idOpcion: number | null;
-  texto_opcion: string;
-};
-
-type PreguntaFormValue = {
-  idPregunta: number | null;
-  texto_pregunta: string;
-  es_opcion_unica: boolean;
-  opciones: OpcionFormValue[];
-};
+import { AdminEncuestas } from "@app/features/admin/services/admin-encuestas";
+import { Encuesta } from "@models/encuestas";
+import { AgregarPregunta, PreguntaDialogResult } from "../agregar-pregunta";
+import { PreguntasList } from "./preguntas-list/preguntas-list";
+import {
+  buildCreateSurveyPayload,
+  buildNewPreguntasPayloads,
+  buildUpdateSurveyBasePayload,
+  createPreguntaFormGroup,
+  getEncuestaFieldErrorMessage,
+  PreguntaFormValue,
+} from "./encuesta-form.utils";
 
 @Component({
   selector: "app-crear-encuesta",
@@ -63,10 +57,9 @@ type PreguntaFormValue = {
     TextareaModule,
     FloatLabel,
     AgregarPregunta,
+    PreguntasList,
     CardModule,
     ButtonModule,
-    AccordionModule,
-    TooltipModule,
     Loader,
   ],
   templateUrl: "./crear-encuesta.html",
@@ -74,30 +67,38 @@ type PreguntaFormValue = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class CrearEncuesta implements OnInit {
-  private fb = inject(FormBuilder);
-  private zooToast = inject(ShowToast);
-  confirmation = inject(ZooConfirmationService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private adminEncuestas = inject(AdminEncuestas);
+  private readonly fb = inject(FormBuilder);
+  private readonly zooToast = inject(ShowToast);
+  readonly confirmation = inject(ZooConfirmationService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly adminEncuestas = inject(AdminEncuestas);
   private readonly onboarding = inject(OnboardingService);
 
-  protected readonly formSubmitted = signal(false);
-  protected readonly isCreating = signal(false);
-  protected readonly showDialog = signal(false);
-
-  protected isEditMode = false;
-  protected pageTitle = "Crear Nueva Encuesta";
-  protected buttonText = "Crear Encuesta";
-  private encuestaId: string | null = null;
-
-  private preguntasAEliminar: number[] = [];
-  private tourPrompted = false;
-
+  private readonly today = new Date();
   private readonly basicValidator: ValidatorFn[] = [
     Validators.required,
     Validators.minLength(2),
   ];
+
+  protected readonly formSubmitted = signal(false);
+  protected readonly isCreating = signal(false);
+  protected readonly showDialog = signal(false);
+  protected readonly isEditMode = signal(false);
+  protected readonly preguntasCount = signal(0);
+
+  protected readonly pageTitle = computed(() =>
+    this.isEditMode() ? "Actualizar Encuesta" : "Crear Nueva Encuesta",
+  );
+  protected readonly buttonText = computed(() =>
+    this.isEditMode() ? "Guardar Cambios" : "Crear Encuesta",
+  );
+  protected readonly minDateInicio = computed(() =>
+    this.isEditMode() ? null : this.today,
+  );
+
+  private encuestaId: string | null = null;
+  private preguntasAEliminar: number[] = [];
 
   protected readonly encuestaForm = this.fb.group({
     titulo: ["", [...this.basicValidator, Validators.maxLength(255)]],
@@ -110,20 +111,27 @@ export default class CrearEncuesta implements OnInit {
     ]),
   });
 
+  private readonly fechaInicioValue = toSignal(
+    this.encuestaForm.controls.fechaInicio.valueChanges,
+    { initialValue: this.encuestaForm.controls.fechaInicio.value },
+  );
+
+  protected readonly minDateFin = computed(() => {
+    const fechaInicio = this.fechaInicioValue();
+    return fechaInicio ? new Date(fechaInicio) : new Date();
+  });
+
+  get preguntas(): FormArray {
+    return this.encuestaForm.get("preguntas") as FormArray;
+  }
+
   ngOnInit(): void {
     this.encuestaId = this.route.snapshot.paramMap.get("id");
 
     if (this.encuestaId) {
-      this.isEditMode = true;
-      this.pageTitle = "Actualizar Encuesta";
-      this.buttonText = "Guardar Cambios";
-
-      this.minDateInicio = null;
-
+      this.isEditMode.set(true);
       this.loadEncuestaData(this.encuestaId);
     }
-
-
   }
 
   private loadEncuestaData(id: string): void {
@@ -141,26 +149,24 @@ export default class CrearEncuesta implements OnInit {
           });
 
           this.preguntas.clear();
-
           encuesta.preguntas.forEach((pregunta) => {
-            const opcionesArray = this.fb.array(
-              pregunta.opciones.map((op) =>
-                this.fb.group({
-                  idOpcion: [op.idOpcion],
-                  texto_opcion: [op.textoOpcion, this.basicValidator],
-                }),
+            this.preguntas.push(
+              createPreguntaFormGroup(
+                this.fb,
+                {
+                  idPregunta: pregunta.idPregunta,
+                  textoPregunta: pregunta.textoPregunta,
+                  esOpcionUnica: pregunta.esOpcionUnica,
+                  opciones: pregunta.opciones.map((op) => ({
+                    idOpcion: op.idOpcion,
+                    textoOpcion: op.textoOpcion,
+                  })),
+                },
+                this.basicValidator,
               ),
             );
-
-            const preguntaGroup = this.fb.group({
-              idPregunta: [pregunta.idPregunta],
-              texto_pregunta: [pregunta.textoPregunta, this.basicValidator],
-              es_opcion_unica: [pregunta.esOpcionUnica],
-              opciones: opcionesArray,
-            });
-
-            this.preguntas.push(preguntaGroup);
           });
+          this.preguntasCount.set(this.preguntas.length);
         },
         error: (err) => {
           this.zooToast.showError(
@@ -170,31 +176,6 @@ export default class CrearEncuesta implements OnInit {
           this.router.navigate(["/admin/encuestas"]);
         },
       });
-  }
-
-  get preguntas(): FormArray {
-    return this.encuestaForm.get("preguntas") as FormArray;
-  }
-
-  protected minDateInicio: Date | null = new Date();
-
-  protected minDateFin = computed(() => {
-    const fechaInicio = this.encuestaForm.get("fechaInicio")?.value;
-    return fechaInicio ? new Date(fechaInicio) : new Date();
-  });
-
-  protected getOpciones(pregunta: AbstractControl): FormArray {
-    return pregunta.get("opciones") as FormArray;
-  }
-
-  protected getPreguntaTipoTexto(pregunta: AbstractControl): string {
-    const esOpcionUnica = pregunta.get("es_opcion_unica")?.value;
-    if (esOpcionUnica) {
-      const opciones = this.getOpciones(pregunta);
-      const length = opciones.controls.length;
-      return `${length} ${length === 1 ? "opción" : "opciones"}`;
-    }
-    return "Respuesta de texto";
   }
 
   protected onSubmit(): void {
@@ -215,7 +196,7 @@ export default class CrearEncuesta implements OnInit {
 
     this.isCreating.set(true);
 
-    if (this.isEditMode && this.encuestaId) {
+    if (this.isEditMode() && this.encuestaId) {
       this.handleUpdateSurvey(this.encuestaId);
     } else {
       this.handleCreateSurvey();
@@ -224,25 +205,13 @@ export default class CrearEncuesta implements OnInit {
 
   private handleCreateSurvey(): void {
     const formValue = this.encuestaForm.getRawValue();
-    const preguntasValue = formValue.preguntas as PreguntaFormValue[];
-
-    const payload = {
+    const payload = buildCreateSurveyPayload({
       titulo: formValue.titulo,
       descripcion: formValue.descripcion,
-      fecha_inicio: (formValue.fechaInicio as Date).toISOString(),
-      fecha_fin: (formValue.fechaFin as Date).toISOString(),
-      preguntas: preguntasValue.map((p, i) => ({
-        texto_pregunta: p.texto_pregunta,
-        es_opcion_unica: p.es_opcion_unica,
-        orden: i + 1,
-        opciones: p.es_opcion_unica
-          ? p.opciones.map((op, j) => ({
-              texto_opcion: op.texto_opcion,
-              orden: j + 1,
-            }))
-          : [],
-      })),
-    };
+      fechaInicio: formValue.fechaInicio,
+      fechaFin: formValue.fechaFin,
+      preguntas: formValue.preguntas as PreguntaFormValue[],
+    });
 
     this.adminEncuestas
       .createSurvey(payload)
@@ -260,42 +229,25 @@ export default class CrearEncuesta implements OnInit {
 
   private handleUpdateSurvey(encuestaId: string): void {
     const formValue = this.encuestaForm.getRawValue();
-    const observables: Observable<any>[] = [];
-
-    const basePayload = {
-      titulo: formValue.titulo,
-      descripcion: formValue.descripcion,
-      fecha_inicio: (formValue.fechaInicio as Date).toISOString(),
-      fecha_fin: (formValue.fechaFin as Date).toISOString(),
-      is_active: true,
-    };
-    observables.push(
-      this.adminEncuestas.updateSurvey(parseInt(encuestaId), basePayload),
-    );
+    const parsedId = parseInt(encuestaId, 10);
+    const observables: Observable<any>[] = [
+      this.adminEncuestas.updateSurvey(
+        parsedId,
+        buildUpdateSurveyBasePayload(formValue),
+      ),
+    ];
 
     this.preguntasAEliminar.forEach((idPregunta) => {
       observables.push(this.adminEncuestas.deletePregunta(idPregunta));
     });
 
-    const preguntasForm = formValue.preguntas as PreguntaFormValue[];
-    preguntasForm.forEach((pregunta, index) => {
-      if (pregunta.idPregunta === null) {
-        const createPreguntaPayload: CreatePregunta = {
-          textoPregunta: pregunta.texto_pregunta,
-          esOpcionUnica: pregunta.es_opcion_unica,
-          orden: index + 1,
-          opciones: pregunta.opciones.map((op, j) => ({
-            textoOpcion: op.texto_opcion,
-            orden: j + 1,
-          })),
-        };
-        observables.push(
-          this.adminEncuestas.addPreguntaToSurvey(
-            parseInt(encuestaId),
-            createPreguntaPayload,
-          ),
-        );
-      }
+    const newPreguntas = buildNewPreguntasPayloads(
+      formValue.preguntas as PreguntaFormValue[],
+    );
+    newPreguntas.forEach((preguntaPayload) => {
+      observables.push(
+        this.adminEncuestas.addPreguntaToSurvey(parsedId, preguntaPayload),
+      );
     });
 
     if (observables.length === 0) {
@@ -333,23 +285,22 @@ export default class CrearEncuesta implements OnInit {
     this.showDialog.set(false);
 
     if (result) {
-      const opcionesArray = this.fb.array(
-        result.opciones.map((op) =>
-          this.fb.group({
-            idOpcion: [null],
-            texto_opcion: [op.texto_opcion, this.basicValidator],
-          }),
+      this.preguntas.push(
+        createPreguntaFormGroup(
+          this.fb,
+          {
+            idPregunta: null,
+            textoPregunta: result.texto_pregunta,
+            esOpcionUnica: result.es_opcion_unica,
+            opciones: result.opciones.map((op) => ({
+              idOpcion: null,
+              textoOpcion: op.texto_opcion,
+            })),
+          },
+          this.basicValidator,
         ),
       );
-
-      const preguntaGroup = this.fb.group({
-        idPregunta: [null],
-        texto_pregunta: [result.texto_pregunta, this.basicValidator],
-        es_opcion_unica: [result.es_opcion_unica],
-        opciones: opcionesArray,
-      });
-
-      this.preguntas.push(preguntaGroup);
+      this.preguntasCount.set(this.preguntas.length);
       this.zooToast.showSuccess("Éxito", "Pregunta agregada");
     }
   }
@@ -360,13 +311,14 @@ export default class CrearEncuesta implements OnInit {
       target: event.currentTarget as EventTarget,
       message: "¿Estás seguro de que deseas eliminar esta pregunta?",
       accept: () => {
-        if (this.isEditMode) {
+        if (this.isEditMode()) {
           const idPregunta = this.preguntas.at(index).get("idPregunta")?.value;
           if (idPregunta) {
             this.preguntasAEliminar.push(idPregunta);
           }
         }
         this.preguntas.removeAt(index);
+        this.preguntasCount.set(this.preguntas.length);
         this.zooToast.showSuccess("Éxito", "Pregunta eliminada");
       },
     });
@@ -387,35 +339,7 @@ export default class CrearEncuesta implements OnInit {
     fieldName: string,
     formGroup: AbstractControl = this.encuestaForm,
   ): string {
-    const field = formGroup.get(fieldName);
-    if (field?.errors) {
-      if (field.errors["required"]) {
-        return `${this.getFieldDisplayName(fieldName)} es requerido`;
-      }
-      if (field.errors["minlength"]) {
-        const requiredLength = field.errors["minlength"].requiredLength;
-        return `${this.getFieldDisplayName(
-          fieldName,
-        )} debe tener al menos ${requiredLength} caracteres`;
-      }
-      if (field.errors["maxlength"]) {
-        const requiredLength = field.errors["maxlength"].requiredLength;
-        return `${this.getFieldDisplayName(
-          fieldName,
-        )} no debe exceder ${requiredLength} caracteres`;
-      }
-    }
-    return "";
-  }
-
-  private getFieldDisplayName(fieldName: string): string {
-    const fieldNames: { [key: string]: string } = {
-      titulo: "El título",
-      descripcion: "La descripción",
-      fechaInicio: "La fecha de inicio",
-      fechaFin: "La fecha de fin",
-    };
-    return fieldNames[fieldName] || fieldName;
+    return getEncuestaFieldErrorMessage(fieldName, formGroup);
   }
 
   protected startGuidedTour(): void {
