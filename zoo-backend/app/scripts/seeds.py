@@ -176,7 +176,10 @@ def init_db():
         exedrin = db.query(Proveedor).filter_by(nombre_proveedor="Exedrin").first()
         keeper = db.query(User).filter_by(email="keeper@zconnect.com").first()
         if exedrin and keeper:
-            productos_sin_stock = db.query(Producto).filter(Producto.stock_actual == 0).all()
+            productos_sin_stock = db.query(Producto).filter(
+                Producto.stock_actual == 0,
+                ~Producto.stock_lotes.any(),
+            ).all()
             if productos_sin_stock:
                 detalles_entrada = []
                 for p in productos_sin_stock:

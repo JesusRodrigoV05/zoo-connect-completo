@@ -377,7 +377,7 @@ def completar_tarea_tratamiento(
                         producto_id=d.producto_id,
                         cantidad_salida=d.cantidad_consumida,
                         animal_id=target_animal_id,
-                        habitat_id=target_habitat_id
+                        habitat_id=target_habitat_id if not target_animal_id else None,
                     )
                 )
 

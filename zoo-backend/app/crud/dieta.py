@@ -39,13 +39,16 @@ def _validate_dieta_fks(
             raise HTTPException(status_code=400, detail="La dieta debe tener al menos un detalle (producto)")
 
         for d in detalles:
-            producto = inventario.get_producto(db, d.producto_id)
+            producto_id = d["producto_id"] if isinstance(d, dict) else d.producto_id
+            unidad_medida_id = d["unidad_medida_id"] if isinstance(d, dict) else d.unidad_medida_id
+
+            producto = inventario.get_producto(db, producto_id)
             if not producto or not producto.is_active:
-                raise HTTPException(status_code=400, detail=f"Producto ID {d.producto_id} no encontrado o inactivo")
+                raise HTTPException(status_code=400, detail=f"Producto ID {producto_id} no encontrado o inactivo")
             
-            unidad = inventario.get_unidad_medida(db, d.unidad_medida_id)
+            unidad = inventario.get_unidad_medida(db, unidad_medida_id)
             if not unidad or not unidad.is_active:
-                raise HTTPException(status_code=400, detail=f"Unidad ID {d.unidad_medida_id} no encontrada o inactiva")
+                raise HTTPException(status_code=400, detail=f"Unidad ID {unidad_medida_id} no encontrada o inactiva")
 
 def get_dieta(db: Session, id: int) -> Optional[Dieta]:
     return db.query(Dieta).options(

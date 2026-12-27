@@ -39,13 +39,6 @@ def create_default_vet():
                 existing_vet.role_id = db_vet_role.id
                 updated = True
 
-            if not existing_vet.is_active:
-                existing_vet.is_active = True
-                updated = True
-
-            existing_vet.hashed_password = hashed_password
-            updated = True
-
             if updated:
                 db.commit()
                 logger.info(
@@ -54,7 +47,7 @@ def create_default_vet():
                 )
             else:
                 logger.info(
-                    "El usuario veterinario (%s) ya existe con el rol correcto",
+                    "El usuario veterinario (%s) ya existe; se preserva su contraseña y estado",
                     settings.DEFAULT_VET_EMAIL,
                 )
             return

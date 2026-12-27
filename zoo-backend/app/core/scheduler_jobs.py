@@ -1,6 +1,8 @@
 from sqlalchemy.orm import Session
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from croniter import croniter
+from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models.tarea import TareaRecurrente, Tarea
 
@@ -10,7 +12,7 @@ def generar_tareas_diarias():
     print(f"[{datetime.now()}] Iniciando job: 'generar_tareas_diarias'...")
 
     try:
-        today = date.today()
+        today = datetime.now(ZoneInfo(settings.TIMEZONE)).date()
         
         #obtener plantillas activas
         plantillas = db.query(TareaRecurrente).filter(
@@ -54,6 +56,7 @@ def generar_tareas_diarias():
                     is_completed=False
                 )
 
+                db.add(nueva_tarea)
                 db.flush()
                 print(f"[DEBUG scheduler] Tarea creada: id={nueva_tarea.id_tarea}, tipo_tarea_id={plantilla.tipo_tarea_id}, animal_id={plantilla.animal_id}, habitat_id={plantilla.habitat_id}, usuario_asignado_id={plantilla.usuario_asignado_id}")
                 if plantilla.tipo_tarea_id == 1 and plantilla.animal_id is None:
