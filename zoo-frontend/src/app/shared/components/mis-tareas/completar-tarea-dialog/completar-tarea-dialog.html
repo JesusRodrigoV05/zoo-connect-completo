@@ -1,0 +1,101 @@
+<p-dialog
+  [header]="esTareaAlimentacion() ? 'Registro de Alimentación' : 'Confirmar Tarea'"
+  [visible]="visible()"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  styleClass="custom-dialog-diet tour-cuidador-mis-tareas-dialog"
+  [draggable]="false"
+  [resizable]="false"
+>
+  <div class="dialog-body">
+    @if (loadingDieta()) {
+      <div class="loading-state">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Consultando dieta veterinaria...</span>
+      </div>
+    }
+    @if (esTareaAlimentacion() && !loadingDieta()) {
+      @if (dietaNombre(); as nombre) {
+        <div class="diet-header">
+          <i class="pi pi-book"></i>
+          <h3>{{ nombre }}</h3>
+        </div>
+      }
+
+      <div class="diet-list">
+        @for (item of formDetalles(); track item.productoId) {
+          <div class="diet-card">
+            <div class="diet-card-header">
+              <span class="product-name">{{ item.nombreProducto }}</span>
+              <span class="suggestion-badge">
+                Sugerido: {{ item.cantidadSugerida }} {{ item.unidad }}
+              </span>
+            </div>
+
+            <div class="diet-inputs-row">
+              <div class="input-group">
+                <label>Entregado ({{ item.unidad }})</label>
+                <p-inputNumber
+                  [(ngModel)]="item.cantidadEntregada"
+                  [minFractionDigits]="2"
+                  [maxFractionDigits]="2"
+                  placeholder="0.00"
+                  styleClass="full-width-input"
+                ></p-inputNumber>
+              </div>
+              <div class="input-group">
+                <label>Consumido ({{ item.unidad }})</label>
+                <p-inputNumber
+                  [(ngModel)]="item.cantidadConsumida"
+                  [minFractionDigits]="2"
+                  [maxFractionDigits]="2"
+                  placeholder="0.00"
+                  styleClass="full-width-input"
+                ></p-inputNumber>
+              </div>
+            </div>
+          </div>
+        }
+        @if (formDetalles().length === 0) {
+          <div class="warning-box">No hay productos asignados a esta dieta.</div>
+        }
+      </div>
+    }
+
+    <div class="observation-section">
+      <label for="obs">Observaciones / Reporte</label>
+      <textarea
+        id="obs"
+        pInputTextarea
+        [ngModel]="observaciones()"
+        (ngModelChange)="observacionesChange.emit($event)"
+        rows="3"
+        placeholder="Escribe cualquier novedad..."
+        class="tour-cuidador-mis-tareas-observaciones"
+      ></textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-actions">
+      <p-button
+        label="Cancelar"
+        icon="pi pi-times"
+        class="p-button-text"
+        [rounded]="true"
+        styleClass="tour-cuidador-mis-tareas-cancelar"
+        (click)="visibleChange.emit(false)"
+      />
+      <p-button
+        [label]="esTareaAlimentacion() ? 'Registrar' : 'Confirmar'"
+        icon="pi pi-check"
+        class="p-button-primary"
+        styleClass="tour-cuidador-mis-tareas-confirmar"
+        (click)="confirmar.emit()"
+        [loading]="saving()"
+        [rounded]="true"
+        [disabled]="esTareaAlimentacion() && formDetalles().length === 0"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

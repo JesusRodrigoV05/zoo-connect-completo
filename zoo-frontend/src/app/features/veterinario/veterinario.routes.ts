@@ -37,8 +37,8 @@ export default [
   {
     path: "mis-tareas",
     title: "Mis Tareas",
-    data: { requiredPermissions: ["medical_my_tasks"] },
-    loadComponent: () => import("./mis-tareas/mis-tareas"),
+    data: { requiredPermissions: ["medical_my_tasks"], tourKey: "vet-mis-tareas" },
+    loadComponent: () => import("@shared/components/mis-tareas/mis-tareas"),
   },
   {
     path: "historiales",

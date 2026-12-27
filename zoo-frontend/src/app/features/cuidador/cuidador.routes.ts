@@ -4,8 +4,8 @@ export default [
   {
     path: "mis-tareas",
     title: "Mis Tareas",
-    data: { requiredPermissions: ["caregiver_my_tasks"] },
-    loadComponent: () => import("./mis-tareas/mis-tareas"),
+    data: { requiredPermissions: ["caregiver_my_tasks"], tourKey: "cuidador-mis-tareas" },
+    loadComponent: () => import("@shared/components/mis-tareas/mis-tareas"),
   },
   {
     path: "",
