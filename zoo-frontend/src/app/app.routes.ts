@@ -20,38 +20,38 @@ export const routes: Routes = [
       {
         path: "perfil",
         title: "Perfil",
-        loadComponent: () => import("./features/private/profile/profile"),
+        loadComponent: () => import("./features/profile/profile"),
         canActivate: [authGuard],
       },
       {
         path: "servicios",
         title: "Servicios",
         loadComponent: () =>
-          import("./features/public/servicios/screens/servicios/servicios"),
+          import("./features/public/servicios/servicios"),
       },
       {
         path: "ajustes",
         title: "Ajustes",
-        loadComponent: () => import("./features/private/settings/settings"),
+        loadComponent: () => import("./features/settings/settings"),
         canActivate: [authGuard],
         children: [
           {
             path: "perfil",
             title: "Perfil",
             loadComponent: () =>
-              import("./features/private/settings/components/perfil-ajustes/perfil-ajustes"),
+              import("./features/settings/components/perfil-ajustes/perfil-ajustes"),
           },
           {
             path: "seguridad",
             title: "Seguridad",
             loadComponent: () =>
-              import("./features/private/settings/components/seguridad-ajustes/seguridad-ajustes"),
+              import("./features/settings/components/seguridad-ajustes/seguridad-ajustes"),
           },
           {
             path: "notificaciones",
             title: "Notificaciones",
             loadComponent: () =>
-              import("./features/private/settings/components/notificaciones-ajustes/notificaciones-ajustes"),
+              import("./features/settings/components/notificaciones-ajustes/notificaciones-ajustes"),
           },
           {
             path: "",
@@ -64,7 +64,7 @@ export const routes: Routes = [
         path: "encuestas",
         title: "Encuestas",
         loadComponent: () =>
-          import("./features/public/encuestas/screens/encuestas/encuestas"),
+          import("./features/public/encuestas/encuestas/encuestas"),
         children: [],
       },
       {
@@ -72,13 +72,13 @@ export const routes: Routes = [
         title: "Encuesta",
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
-          import("./features/public/encuestas/screens/encuesta-detalle/encuesta-detalle"),
+          import("./features/public/encuestas/encuesta-detalle/encuesta-detalle"),
       },
       {
         path: "quizzes",
         title: "Quizzes",
         loadComponent: () =>
-          import("./features/public/quizzes/screens/quizzes/quizzes"),
+          import("./features/public/quizzes/quizzes/quizzes"),
       },
       {
         path: "acerca-de",
@@ -89,12 +89,12 @@ export const routes: Routes = [
         path: "animales",
         title: "Animales",
         loadComponent: () =>
-          import("./features/public/animales/screens/animales/animales"),
+          import("./features/public/animales/animales/animales"),
       },
       {
         path: "animales/:id",
         loadComponent: () =>
-          import("./features/public/animales/screens/animal-detail/animal-detail"),
+          import("./features/public/animales/animal-detail/animal-detail"),
       },
     ],
   },
@@ -108,7 +108,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./core/layout/layout"),
     canActivateChild: [permissionGuard],
-    loadChildren: () => import("./features/private/admin/admin.routes"),
+    loadChildren: () => import("./features/admin/admin.routes"),
   },
   {
     path: "vet",
@@ -117,7 +117,7 @@ export const routes: Routes = [
     data: { requiredPermissions: ["manage_veterinary_module"] },
     canActivateChild: [permissionGuard],
     loadChildren: () =>
-      import("./features/private/veterinario/veterinario.routes"),
+      import("./features/veterinario/veterinario.routes"),
   },
   {
     path: "cuidador",
@@ -125,7 +125,7 @@ export const routes: Routes = [
       import("./core/layout/layout"),
     data: { requiredPermissions: ["manage_tasks"] },
     canActivateChild: [permissionGuard],
-    loadChildren: () => import("./features/private/cuidador/cuidador.routes"),
+    loadChildren: () => import("./features/cuidador/cuidador.routes"),
   },
   {
     path: "osi",
@@ -133,7 +133,7 @@ export const routes: Routes = [
       import("./core/layout/layout"),
     data: { requiredPermissions: ["view_admin_dashboard"] },
     canActivateChild: [permissionGuard],
-    loadChildren: () => import("./features/private/osi/osi.routes"),
+    loadChildren: () => import("./features/osi/osi.routes"),
   },
   {
     path: "404",

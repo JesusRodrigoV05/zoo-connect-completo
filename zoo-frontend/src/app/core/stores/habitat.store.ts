@@ -1,6 +1,6 @@
 import { computed } from "@angular/core";
 import { inject } from "@angular/core";
-import { AdminHabitat } from "@app/features/private/admin/services/admin-habitat";
+import { AdminHabitat } from "@app/features/admin/services/admin-habitat";
 import { Habitat } from "@models/habitat";
 import {
   patchState,

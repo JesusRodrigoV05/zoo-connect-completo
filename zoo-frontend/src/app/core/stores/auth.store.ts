@@ -16,7 +16,7 @@ import {
   RegisterResponse,
 } from "@models/usuario/request_response.model";
 import { ShowToast } from "@app/shared/services";
-import { Theme } from "@app/features/private/settings/services/theme-service";
+import { Theme } from "@app/features/settings/services/theme-service";
 import { environment } from "@env";
 import { EncryptionService } from "../services/encryption.service";
 

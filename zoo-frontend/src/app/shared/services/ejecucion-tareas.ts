@@ -1,12 +1,12 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { TareaAdapter } from "@app/features/private/admin/adapters/tareas.adapter";
+import { TareaAdapter } from "@app/features/admin/adapters/tareas.adapter";
 import {
   CompletarTareaAlimentacion,
   CompletarTareaSimple,
   SugerenciaDietaResponse,
   Tarea,
-} from "@app/features/private/admin/models/tareas/tarea.model";
+} from "@app/features/admin/models/tareas/tarea.model";
 import { environment } from "@env";
 import { PaginatedResponse } from "@models/common";
 import { map, Observable } from "rxjs";

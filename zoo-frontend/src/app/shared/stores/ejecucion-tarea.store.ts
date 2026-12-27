@@ -6,7 +6,7 @@ import { tapResponse } from "@ngrx/operators";
 import {
   SugerenciaDietaResponse,
   Tarea,
-} from "@app/features/private/admin/models/tareas/tarea.model";
+} from "@app/features/admin/models/tareas/tarea.model";
 import { EjecucionTareas } from "../services/ejecucion-tareas";
 import { ShowToast } from "../services";
 
