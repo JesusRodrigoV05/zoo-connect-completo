@@ -7,7 +7,6 @@ import { Auditoria as AuditoriaModel } from "@models/auditoria";
 
 @Component({
   selector: "zoo-audit-ip-details",
-  standalone: true,
   imports: [DialogModule, ButtonModule, TagModule, JsonPipe],
   template: `
     <p-dialog

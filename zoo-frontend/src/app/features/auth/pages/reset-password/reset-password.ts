@@ -1,15 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  OnInit,
+  computed,
   inject,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
+  AbstractControl,
   FormBuilder,
   FormsModule,
   ReactiveFormsModule,
   Validators,
-  FormControl,
 } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { RestorePassword } from "../../services/restore-password";
@@ -21,16 +25,24 @@ import { ButtonModule } from "primeng/button";
 import { InputTextModule } from "primeng/inputtext";
 import { FloatLabel } from "primeng/floatlabel";
 import { MessageModule } from "primeng/message";
-import { NgTemplateOutlet, NgClass, NgOptimizedImage } from "@angular/common";
+import { NgTemplateOutlet } from "@angular/common";
 import { PasswordModule } from "primeng/password";
 import { Loader } from "@app/shared/components/loader";
 import { LogoImage } from "@app/shared/components";
-import { evaluatePasswordStrength } from "@app/shared/utils/password-strength";
+import { PasswordStrengthMeter } from "@app/shared/components/password-strength-meter/password-strength-meter";
+import {
+  evaluatePasswordStrength,
+  isPasswordStrong,
+} from "@app/shared/utils/password-strength";
 import { EncryptionService } from "@app/core/services/encryption.service";
+
+interface ResetPasswordResponse {
+  access_token?: string;
+  msg?: string;
+}
 
 @Component({
   selector: "app-reset-password",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     FormsModule,
@@ -40,17 +52,17 @@ import { EncryptionService } from "@app/core/services/encryption.service";
     FloatLabel,
     MessageModule,
     NgTemplateOutlet,
-    NgClass,
     PasswordModule,
     RouterLink,
     Loader,
     LogoImage,
+    PasswordStrengthMeter,
   ],
   templateUrl: "./reset-password.html",
   styleUrl: "../../auth.styles.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export default class ResetPassword {
+export default class ResetPassword implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -58,9 +70,11 @@ export default class ResetPassword {
   private readonly toastService = inject(ShowToast);
   private readonly authStore = inject(AuthStore);
   private readonly encryptionService = inject(EncryptionService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isResetting = signal(false);
   protected readonly formSubmitted = signal(false);
+  protected readonly passwordValue = signal("");
   protected readonly resetForm = this.fb.group(
     {
       identifier: ["", [Validators.required]],
@@ -73,41 +87,22 @@ export default class ResetPassword {
     },
   );
 
-  protected rules = {
-    length: false,
-    uppercase: false,
-    lowercase: false,
-    digit: false,
-    special: false,
-    noRepeats: false,
-    noSequence: false,
-  };
-  protected strengthPercent = 0;
-  protected strengthLabel = "Débil";
-  protected strengthClass = "weak";
+  protected readonly strength = computed(() =>
+    evaluatePasswordStrength(this.passwordValue()),
+  );
 
-  constructor() {}
-
-  ngOnInit() {
-    const pwControl = this.resetForm.get('password');
-    if (pwControl) {
-      pwControl.valueChanges.subscribe((v: string | null) => this.onPasswordChange(v || ''));
-    }
-  }
-
-  protected onPasswordChange(p: string) {
-    const result = evaluatePasswordStrength(p);
-    this.rules = result.rules;
-    this.strengthPercent = result.percent;
-    this.strengthLabel = result.label;
-    this.strengthClass = result.class;
+  ngOnInit(): void {
+    this.resetForm
+      .get("password")
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((v: string | null) => this.passwordValue.set(v || ""));
   }
 
   protected isPasswordStrong(): boolean {
-    return Object.values(this.rules).every(rule => rule === true);
+    return isPasswordStrong(this.strength().rules);
   }
 
-  private passwordMatchValidator(form: any) {
+  private passwordMatchValidator(form: AbstractControl) {
     const password = form.get("password")?.value;
     const confirmPassword = form.get("confirmPassword")?.value;
 
@@ -183,14 +178,14 @@ export default class ResetPassword {
         .resetPassword(identifier!, code!, encryptedPassword)
         .pipe(finalize(() => this.isResetting.set(false)))
         .subscribe({
-          next: (response: any) => {
+          next: (response: ResetPasswordResponse) => {
             if (response.access_token) {
               this.authStore.setTokens(response.access_token);
               this.authStore.loadUserProfile().then(() => {
                 this.router.navigate(["/inicio"]);
               });
             } else {
-              this.toastService.showSuccess("Éxito", response.msg);
+              this.toastService.showSuccess("Éxito", response.msg ?? "Contraseña actualizada");
               this.router.navigate(["/login"]);
             }
           },

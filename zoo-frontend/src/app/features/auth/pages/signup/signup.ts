@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, signal, ViewChild, OnInit } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   FormBuilder,
   FormGroup,
@@ -12,7 +22,7 @@ import { AuthStore } from "@stores/auth.store";
 import { Loader } from "@app/shared/components/loader";
 import { ButtonModule } from "primeng/button";
 import { CardModule } from "primeng/card";
-import { NgOptimizedImage, NgClass } from "@angular/common";
+import { NgOptimizedImage } from "@angular/common";
 import { LogoImage } from "@app/shared/components";
 import { FloatLabelModule } from "primeng/floatlabel";
 import { InputTextModule } from "primeng/inputtext";
@@ -23,11 +33,15 @@ import { ToggleButtonModule } from "primeng/togglebutton";
 import { ToastModule } from "primeng/toast";
 import { ShowToast } from "@app/shared/services";
 import { ZooCaptcha } from "@app/shared/components/zoo-captcha/zoo-captcha";
-import { evaluatePasswordStrength } from "@app/shared/utils/password-strength";
+import { PasswordStrengthMeter } from "@app/shared/components/password-strength-meter/password-strength-meter";
+import {
+  PASSWORD_TIPS,
+  evaluatePasswordStrength,
+  isPasswordStrong,
+} from "@app/shared/utils/password-strength";
 
 @Component({
   selector: "app-signup",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     FormsModule,
@@ -36,7 +50,6 @@ import { evaluatePasswordStrength } from "@app/shared/utils/password-strength";
     ButtonModule,
     CardModule,
     NgOptimizedImage,
-    NgClass,
     LogoImage,
     FloatLabelModule,
     InputTextModule,
@@ -45,6 +58,7 @@ import { evaluatePasswordStrength } from "@app/shared/utils/password-strength";
     ToggleButtonModule,
     ToastModule,
     ZooCaptcha,
+    PasswordStrengthMeter,
   ],
   templateUrl: "./signup.html",
   styleUrl: "../../auth.styles.scss",
@@ -56,12 +70,15 @@ export default class Signup implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly toastService = inject(ShowToast);
+  private readonly destroyRef = inject(DestroyRef);
 
-  @ViewChild('zooCaptcha') zooCaptcha?: ZooCaptcha;
+  private readonly zooCaptcha = viewChild<ZooCaptcha>("zooCaptcha");
 
   protected readonly isLoading = this.authStore.loading;
   protected readonly error = this.authStore.error;
   protected readonly captchaToken = signal<string | null>(null);
+  protected readonly passwordValue = signal("");
+  protected readonly showTips = signal(false);
 
   protected readonly signupForm: FormGroup = this.fb.group(
     {
@@ -75,40 +92,22 @@ export default class Signup implements OnInit {
     { validators: this.passwordMatchValidator },
   );
 
-  protected rules = {
-    length: false,
-    uppercase: false,
-    lowercase: false,
-    digit: false,
-    special: false,
-    noRepeats: false,
-    noSequence: false,
-  };
-  protected strengthPercent = 0;
-  protected strengthLabel = "Débil";
-  protected strengthClass = "weak";
+  protected readonly strength = computed(() =>
+    evaluatePasswordStrength(this.passwordValue()),
+  );
   protected generatedPassword: string | null = null;
   protected generatePassword = false;
-  protected showTips = false;
 
   protected isPasswordStrong(): boolean {
     if (this.generatePassword) return true;
-    return Object.values(this.rules).every(rule => rule === true);
-  }
-
-  protected onPasswordChange(p: string) {
-    const result = evaluatePasswordStrength(p);
-    this.rules = result.rules;
-    this.strengthPercent = result.percent;
-    this.strengthLabel = result.label;
-    this.strengthClass = result.class;
+    return isPasswordStrong(this.strength().rules);
   }
 
   ngOnInit() {
-    const pwControl = this.signupForm.get('password');
-    if (pwControl) {
-      pwControl.valueChanges.subscribe((v: string) => this.onPasswordChange(v || ''));
-    }
+    this.signupForm
+      .get("password")
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((v: string) => this.passwordValue.set(v || ""));
   }
 
   protected async submitForm(): Promise<void> {
@@ -144,7 +143,7 @@ export default class Signup implements OnInit {
     } catch (e) {
     } finally {
       this.captchaToken.set(null);
-      this.zooCaptcha?.reset();
+      this.zooCaptcha()?.reset();
     }
   }
 
@@ -209,36 +208,9 @@ export default class Signup implements OnInit {
     }
   }
 
-  protected passwordTips = [
-    {
-      title: "Usa una canción favorita",
-      example: "Qué triste es mi ausencia",
-      result: "QmEma#24",
-      description: "Toma la primera letra de cada palabra + el año"
-    },
-    {
-      title: "Usa una fecha especial",
-      example: "18 de junio - Cumpleaños",
-      result: "18dJ#1806",
-      description: "Combina números con la inicial del mes"
-    },
-    {
-      title: "Usa un dicho popular",
-      example: "Al que madruga Dios le ayuda",
-      result: "aQmDlA#18",
-      description: "Iniciales en minúsculas + carácter especial + año"
-    },
-    {
-      title: "Usa una frase personal",
-      example: "Mi gato feliz salta alto",
-      result: "MgFsAl#23",
-      description: "Iniciales de tus palabras favoritas"
-    }
-  ];
-
   protected getPasswordHint(): string {
-    const tips = this.passwordTips;
-    const randomTip = tips[Math.floor(Math.random() * tips.length)];
+    const randomTip =
+      PASSWORD_TIPS[Math.floor(Math.random() * PASSWORD_TIPS.length)];
     return `Ejemplo: "${randomTip.example}" → "${randomTip.result}"`;
   }
 

@@ -112,7 +112,6 @@ const STANDALONE_COLUMNS: StandaloneAccessColumn[] = [
 
 @Component({
   selector: "app-gestion-permisos",
-  standalone: true,
   imports: [CommonModule, ButtonModule, InputTextModule, TagModule, ProgressSpinnerModule, MainContainer],
   templateUrl: "./gestion-permisos.html",
   styleUrl: "./gestion-permisos.scss",

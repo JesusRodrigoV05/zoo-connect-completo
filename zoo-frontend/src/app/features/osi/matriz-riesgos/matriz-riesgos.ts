@@ -52,7 +52,6 @@ import {
 
 @Component({
   selector: "app-matriz-riesgos",
-  standalone: true,
   imports: [
     FormsModule,
     ButtonModule,

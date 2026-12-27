@@ -27,7 +27,6 @@ import { ShowToast } from "@app/shared/services";
 
 @Component({
   selector: "app-verify-email",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     RouterLink,

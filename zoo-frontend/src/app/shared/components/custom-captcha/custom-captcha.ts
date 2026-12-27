@@ -1,13 +1,12 @@
-import { Component, EventEmitter, Output, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-custom-captcha',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, InputTextModule],
+  imports: [FormsModule, ButtonModule, InputTextModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="custom-captcha-container" [class.verified]="verified">
       @if (!verified) {
@@ -83,9 +82,9 @@ import { InputTextModule } from 'primeng/inputtext';
     }
   `]
 })
-export class CustomCaptcha implements OnInit, OnDestroy {
-  @Output() verifiedChange = new EventEmitter<boolean>();
-  @Output() tokenChange = new EventEmitter<string>();
+export class CustomCaptcha implements OnInit {
+  readonly verifiedChange = output<boolean>();
+  readonly tokenChange = output<string>();
   
   userAnswer: string = '';
   errorMessage: string = '';
@@ -125,10 +124,6 @@ export class CustomCaptcha implements OnInit, OnDestroy {
       this.errorMessage = 'Respuesta incorrecta. Intenta de nuevo.';
       this.generateChallenge();
     }
-  }
-
-  ngOnDestroy(): void {
-    // Limpiar estado si es necesario
   }
 
   reset(): void {

@@ -13,7 +13,6 @@ import { AdminRolesService } from "../../../services/admin-roles";
 
 @Component({
   selector: "app-crear-rol",
-  standalone: true,
   imports: [CommonModule, ButtonModule, InputTextModule, FormsModule, MainContainer],
   templateUrl: "./crear-rol.html",
   styleUrl: "./crear-rol.scss",

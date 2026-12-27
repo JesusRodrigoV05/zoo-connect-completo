@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Output, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, output, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { StepperModule } from "primeng/stepper";
@@ -18,7 +18,6 @@ import { RiskMatrixEntryPayload } from "../../matriz-riesgos.service";
 
 @Component({
   selector: "zoo-risk-wizard",
-  standalone: true,
   imports: [
     CommonModule,
     FormsModule,
@@ -39,8 +38,8 @@ export class RiskWizard {
   private readonly auditService = inject(AuditoriaService);
   private readonly destroyRef = inject(DestroyRef);
 
-  @Output() completed = new EventEmitter<RiskMatrixEntryPayload>();
-  @Output() cancelled = new EventEmitter<void>();
+  readonly completed = output<RiskMatrixEntryPayload>();
+  readonly cancelled = output<void>();
 
   protected readonly assets = signal<InformationAsset[]>([]);
   protected readonly incidents = signal<Auditoria[]>([]);

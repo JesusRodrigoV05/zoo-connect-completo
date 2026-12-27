@@ -18,7 +18,6 @@ import { InformationAsset, InformationAssetPayload, InformationAssetService } fr
 
 @Component({
   selector: "app-inventario-activos",
-  standalone: true,
   imports: [
     CommonModule,
     FormsModule,

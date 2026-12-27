@@ -12,7 +12,6 @@ import { DatePipe } from "@angular/common";
 
 @Component({
   selector: "password-history",
-  standalone: true,
   imports: [
     CommonModule,
     TableModule,

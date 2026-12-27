@@ -1,4 +1,4 @@
-import { Component, inject, signal, ViewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, inject, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import {
   FormBuilder,
   FormGroup,
@@ -18,7 +18,6 @@ import { ZooCaptcha } from "@app/shared/components/zoo-captcha/zoo-captcha";
 
 @Component({
   selector: "app-login",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     RouterLink,
@@ -38,7 +37,7 @@ export default class Login {
   protected readonly authStore = inject(AuthStore);
   private readonly fb = inject(FormBuilder);
 
-  @ViewChild('zooCaptcha') zooCaptcha?: ZooCaptcha;
+  private readonly zooCaptcha = viewChild<ZooCaptcha>("zooCaptcha");
 
   loginForm: FormGroup = this.fb.group({
     email: ["", [Validators.required]],
@@ -62,7 +61,7 @@ export default class Login {
       await this.authStore.login(email, password, token);
 
       this.captchaToken.set(null);
-      this.zooCaptcha?.reset();
+      this.zooCaptcha()?.reset();
     } else {
       this.markFormGroupTouched();
     }

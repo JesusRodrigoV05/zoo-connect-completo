@@ -14,7 +14,6 @@ import { PermissionCatalogItem } from "../../../services/permissions";
 
 @Component({
   selector: "app-editar-permisos",
-  standalone: true,
   imports: [CommonModule, ButtonModule, CheckboxModule, FormsModule, MainContainer],
   templateUrl: "./editar-permisos.html",
   styleUrl: "./editar-permisos.scss",

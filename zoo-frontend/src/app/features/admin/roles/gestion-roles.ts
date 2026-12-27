@@ -17,7 +17,6 @@ import { AdminRolesService, RoleItem } from "../services/admin-roles";
 
 @Component({
   selector: "app-gestion-roles",
-  standalone: true,
   imports: [
     CommonModule,
     ButtonModule,

@@ -29,7 +29,6 @@ import { AuditIpDetails } from './audit-ip-details';
 
 @Component({
   selector: 'app-auditoria',
-  standalone: true,
   imports: [
     DataViewModule, 
     SkeletonModule, 

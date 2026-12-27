@@ -6,7 +6,6 @@ let nextId = 1;
 
 @Component({
   selector: "zoo-captcha",
-  standalone: true,
   imports: [CustomCaptcha],
   template: `
     @if (useCustomFallback()) {
