@@ -1,0 +1,62 @@
+<section class="dashboard-cards">
+  <div class="dashboard-card card-total">
+    <span class="card-label">Riesgos registrados</span>
+    <span class="card-value">{{ totalRisks() }}</span>
+  </div>
+  <div class="dashboard-card card-extreme">
+    <span class="card-label">Riesgos extremos</span>
+    <span class="card-value">{{ extremeCount() }}</span>
+  </div>
+  <div class="dashboard-card card-high-plus">
+    <span class="card-label">Alto o extremo</span>
+    <span class="card-value">{{ highOrAboveCount() }}</span>
+  </div>
+  <div class="dashboard-card card-ineffective" [class.has-issues]="hasPendingControls()">
+    <span class="card-label">Sin controles</span>
+    <span class="card-value">{{ pendingControlsCount() }}</span>
+  </div>
+</section>
+
+@if (hasPendingControls()) {
+  <div class="alert-banner alert-warning">
+    <i class="pi pi-exclamation-triangle alert-icon"></i>
+    <span>
+      <strong>{{ pendingControlsCount() }} riesgo(s) sin controles</strong>.
+      La metodologia permite registrarlos primero y evaluar controles despues.
+    </span>
+  </div>
+}
+
+<section class="help-panel tour-risk-help" aria-label="Ayuda de valoracion de riesgo">
+  <div>
+    <h2>Metodo de calculo</h2>
+    <p>
+      Riesgo inherente y residual se calculan multiplicando probabilidad por
+      impacto. Bajo: 1-4, Moderado: 5-9, Alto: 10-19, Extremo: 20 o mas.
+    </p>
+  </div>
+
+  <div class="heatmap tour-risk-heatmap" aria-label="Distribucion de riesgos por probabilidad e impacto">
+    <div class="axis-label y-axis">Probabilidad</div>
+    <div class="axis-label x-axis">Impacto</div>
+    @for (cell of heatmapData(); track cell.prob + "-" + cell.imp) {
+      <div
+        class="heat-cell data-cell risk-{{ riskClass(cell.prob * cell.imp) }}"
+        [class.has-data]="cell.count > 0"
+        pTooltip="{{ cell.count }} riesgo(s) - P:{{ cell.prob }} I:{{ cell.imp }}"
+        tooltipPosition="top">
+        <span class="heat-score">{{ cell.prob * cell.imp }}</span>
+        @if (cell.count > 0) {
+          <span class="heat-count">{{ cell.count }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="legend">
+    <span class="legend-item bajo">Bajo</span>
+    <span class="legend-item moderado">Moderado</span>
+    <span class="legend-item alto">Alto</span>
+    <span class="legend-item extremo">Extremo</span>
+  </div>
+</section>

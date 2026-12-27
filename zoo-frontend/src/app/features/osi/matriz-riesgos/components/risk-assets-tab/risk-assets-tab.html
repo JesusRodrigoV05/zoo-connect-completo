@@ -1,0 +1,43 @@
+<section class="tab-panel">
+  <div class="section-heading">
+    <div>
+      <h2>Activos de informacion</h2>
+      <p>Incluye productos activos del inventario y modulos del sistema sincronizados por backend.</p>
+    </div>
+    <button pButton type="button" icon="pi pi-plus" label="Nuevo activo" (click)="createAsset.emit()"></button>
+  </div>
+
+  <div class="table-shell">
+    <table class="assets-table">
+      <thead>
+        <tr>
+          <th>Activo</th>
+          <th>Categoria</th>
+          <th>Conf.</th>
+          <th>Integr.</th>
+          <th>Disp.</th>
+          <th>Criticidad</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (asset of assets(); track asset.id) {
+          <tr>
+            <td>
+              <strong>{{ asset.name }}</strong>
+              <p>{{ asset.description || "Sin descripcion" }}</p>
+            </td>
+            <td>{{ asset.category }}</td>
+            <td>{{ asset.confidentiality }}</td>
+            <td>{{ asset.integrity }}</td>
+            <td>{{ asset.availability }}</td>
+            <td>{{ assetCriticality(asset) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">No hay activos registrados.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

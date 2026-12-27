@@ -1,0 +1,64 @@
+@use "../../styles/risk-shared";
+
+.control-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.risk-control-panel {
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 8px;
+  background: #fff;
+  padding: 1rem;
+}
+
+.risk-control-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.risk-control-header h3,
+.risk-control-header p {
+  margin: 0;
+}
+
+.risk-control-header p {
+  color: #64748b;
+  margin-top: 0.2rem;
+}
+
+.control-row {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) 12rem 12rem 14rem auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.control-row textarea,
+.control-row select {
+  width: 100%;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 6px;
+  padding: 0.5rem;
+  font: inherit;
+  background: #fff;
+}
+
+.empty-control {
+  padding: 0.75rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #64748b;
+  background: #f8fafc;
+}
+
+@media (max-width: 900px) {
+  .control-row {
+    grid-template-columns: 1fr;
+  }
+}

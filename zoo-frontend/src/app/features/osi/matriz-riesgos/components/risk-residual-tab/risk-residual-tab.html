@@ -1,0 +1,51 @@
+<section class="tab-panel">
+  <div class="section-heading">
+    <div>
+      <h2>Evaluacion de riesgo residual</h2>
+      <p>Selecciona los valores finales de probabilidad e impacto residual, minimo 1 y maximo 5.</p>
+    </div>
+  </div>
+
+  <div class="table-shell">
+    <table class="risk-table residual-table">
+      <thead>
+        <tr>
+          <th>Activo</th>
+          <th>Evento de riesgo</th>
+          <th>Inherente</th>
+          <th>Controles</th>
+          <th>Prob. residual</th>
+          <th>Impacto residual</th>
+          <th class="sort-header" (click)="sortBy.emit('residual')">Residual{{ sortIndicator('residual') }}</th>
+          <th>Nivel residual</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <td>{{ row.asset }}</td>
+            <td>{{ row.riskEvent }}</td>
+            <td class="score-cell">{{ inherentRisk(row) }} - {{ riskLevel(inherentRisk(row)) }}</td>
+            <td>{{ controlSummary(row) }}</td>
+            <td>
+              <select [(ngModel)]="row.residualProbability" (ngModelChange)="rowsChanged.emit()" aria-label="Probabilidad residual">
+                @for (value of scaleValues; track value) {
+                  <option [ngValue]="value">{{ value }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <select [(ngModel)]="row.residualImpact" (ngModelChange)="rowsChanged.emit()" aria-label="Impacto residual">
+                @for (value of scaleValues; track value) {
+                  <option [ngValue]="value">{{ value }}</option>
+                }
+              </select>
+            </td>
+            <td class="score-cell">{{ residualScore(row) }}</td>
+            <td class="level-cell risk-{{ riskClass(residualScore(row)) }}">{{ riskLevel(residualScore(row)) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

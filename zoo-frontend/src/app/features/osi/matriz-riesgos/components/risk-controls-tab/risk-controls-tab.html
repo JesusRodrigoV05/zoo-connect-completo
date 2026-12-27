@@ -1,0 +1,59 @@
+<section class="tab-panel">
+  <div class="section-heading">
+    <div>
+      <h2>Controles por riesgo</h2>
+      <p>Una amenaza puede tener uno o varios controles independientes.</p>
+    </div>
+  </div>
+
+  <div class="control-list">
+    @for (row of rows(); track row.id) {
+      <article class="risk-control-panel">
+        <div class="risk-control-header">
+          <div>
+            <h3>{{ row.asset || "Activo pendiente" }}</h3>
+            <p>{{ row.threat || "Amenaza pendiente" }}</p>
+          </div>
+          <button pButton type="button" icon="pi pi-plus" label="Agregar control" (click)="addControl.emit(row)"></button>
+        </div>
+
+        @for (control of row.controls; track $index; let controlIndex = $index) {
+          <div class="control-row">
+            <textarea
+              [(ngModel)]="control.description"
+              (ngModelChange)="rowsChanged.emit()"
+              rows="2"
+              placeholder="Descripcion del control"></textarea>
+            <select [(ngModel)]="control.control_type" (ngModelChange)="rowsChanged.emit()" aria-label="Tipo de control">
+              @for (type of controlTypes; track type.value) {
+                <option [value]="type.value">{{ type.label }}</option>
+              }
+            </select>
+            <select [(ngModel)]="control.automation_level" (ngModelChange)="rowsChanged.emit()" aria-label="Implementacion">
+              @for (level of automationLevels; track level.value) {
+                <option [value]="level.value">{{ level.label }}</option>
+              }
+            </select>
+            <select [(ngModel)]="control.frequency" (ngModelChange)="rowsChanged.emit()" aria-label="Frecuencia">
+              @for (frequency of frequencies; track frequency.value) {
+                <option [value]="frequency.value">{{ frequency.label }}</option>
+              }
+            </select>
+            <button
+              pButton
+              type="button"
+              icon="pi pi-trash"
+              severity="danger"
+              [text]="true"
+              (click)="removeControl.emit({ row, index: controlIndex })">
+            </button>
+          </div>
+        } @empty {
+          <div class="empty-control">
+            Sin controles registrados para este riesgo.
+          </div>
+        }
+      </article>
+    }
+  </div>
+</section>

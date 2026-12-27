@@ -1,0 +1,28 @@
+@use "../../styles/risk-shared";
+
+.assets-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+.assets-table th,
+.assets-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.assets-table th {
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.assets-table p {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.82rem;
+}

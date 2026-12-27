@@ -1,0 +1,37 @@
+@use "../../styles/risk-shared";
+
+.result-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.result-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.result-card strong {
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #0f172a;
+}
+
+.result-card.has-issues {
+  border-color: #fdba74;
+  background: #fff7ed;
+}
+
+.result-table {
+  min-width: 1500px;
+}
+
+@media (max-width: 900px) {
+  .result-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

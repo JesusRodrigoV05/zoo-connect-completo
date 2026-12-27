@@ -1,0 +1,128 @@
+.tab-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.section-heading h2,
+.section-heading p {
+  margin: 0;
+}
+
+.section-heading p {
+  color: #64748b;
+  margin-top: 0.25rem;
+}
+
+.card-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.table-shell {
+  overflow: auto;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #fff;
+}
+
+.risk-table {
+  width: 100%;
+  min-width: 1900px;
+  border-collapse: collapse;
+}
+
+.risk-table th,
+.risk-table td {
+  border: 1px solid #1d4ed8;
+  padding: 0.55rem;
+  vertical-align: middle;
+}
+
+.risk-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #8fd14f;
+  color: #111827;
+  text-align: center;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.risk-table thead tr:first-child th:nth-child(n + 9) {
+  background: #f8b500;
+}
+
+.risk-table textarea,
+.risk-table input,
+.risk-table select {
+  width: 100%;
+  min-width: 4.5rem;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 0.35rem;
+  padding: 0.45rem;
+  font: inherit;
+  background: #fff;
+}
+
+.risk-table textarea {
+  min-width: 12rem;
+  resize: vertical;
+}
+
+.risk-table select {
+  min-width: 8rem;
+}
+
+.sort-header {
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.sort-header:hover {
+  filter: brightness(1.15);
+}
+
+.number-cell,
+.score-cell,
+.level-cell {
+  text-align: center;
+  font-weight: 700;
+}
+
+.risk-bajo,
+.legend-item.bajo {
+  background: #00b050;
+}
+
+.risk-moderado,
+.legend-item.moderado {
+  background: #ffff00;
+}
+
+.risk-alto,
+.legend-item.alto {
+  background: #ed7d31;
+}
+
+.risk-extremo,
+.legend-item.extremo {
+  background: #ff0000;
+  color: #fff;
+}
+
+.risk-verifique-valores {
+  background: #e5e7eb;
+}
