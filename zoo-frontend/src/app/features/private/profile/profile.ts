@@ -60,11 +60,11 @@ export default class Profile {
   }
 
   protected viewStats(): void {
-    this.router.navigate(["/estadisticas"]);
+    this.router.navigate(["/quizzes"]);
   }
 
   protected viewParticipations(): void {
-    this.router.navigate(["/participaciones"]);
+    this.router.navigate(["/encuestas"]);
   }
 
   protected confirmLogout(): void {

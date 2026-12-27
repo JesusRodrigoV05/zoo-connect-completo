@@ -8,6 +8,7 @@ export interface UsuarioBackendResponse {
   photo_url: string | null;
   is_active: boolean;
   role_id: number;
+  is_totp_enabled?: boolean;
   created_at: string;
 }
 
@@ -40,6 +41,7 @@ export class UsuarioAdapter {
       username: backendUser.username,
       fotoUrl: backendUser.photo_url || "",
       activo: backendUser.is_active,
+      isTotpEnabled: Boolean(backendUser.is_totp_enabled),
       rol: {
         id: backendUser.role_id as RolId,
         nombre: this.getRoleNameById(backendUser.role_id),

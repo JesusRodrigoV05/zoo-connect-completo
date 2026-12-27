@@ -51,16 +51,27 @@ export default class Signup {
     {
       email: ["", [Validators.required, Validators.email]],
       username: ["", [Validators.required, Validators.minLength(3)]],
-      password: ["", [Validators.required, Validators.minLength(6)]],
+      password: [
+        "",
+        [
+          Validators.required,
+          Validators.minLength(8),
+          Validators.pattern(/(?=.*[A-Z])(?=.*\d)/),
+        ],
+      ],
       confirmPassword: ["", [Validators.required]],
     },
     { validators: this.passwordMatchValidator },
   );
 
-  protected onSubmit(): void {
+  protected async onSubmit(): Promise<void> {
     if (this.signupForm.valid) {
       const { email, username, password } = this.signupForm.value;
-      this.authStore.register(email, username, password);
+      try {
+        await this.authStore.register(email, username, password);
+      } catch {
+        // Error already handled and surfaced by AuthStore
+      }
     } else {
       this.markFormGroupTouched();
     }

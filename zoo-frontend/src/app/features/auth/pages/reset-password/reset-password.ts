@@ -57,7 +57,14 @@ export default class ResetPassword {
 
   protected readonly resetForm = this.fb.group(
     {
-      password: ["", [Validators.required, Validators.minLength(6)]],
+      password: [
+        "",
+        [
+          Validators.required,
+          Validators.minLength(8),
+          Validators.pattern(/(?=.*[A-Z])(?=.*\d)/),
+        ],
+      ],
       confirmPassword: ["", [Validators.required]],
     },
     {
@@ -76,11 +83,18 @@ export default class ResetPassword {
 
   private passwordMatchValidator(form: any) {
     const password = form.get("password")?.value;
-    const confirmPassword = form.get("confirmPassword")?.value;
+    const confirmControl = form.get("confirmPassword");
+    const confirmPassword = confirmControl?.value;
 
     if (password !== confirmPassword) {
-      form.get("confirmPassword")?.setErrors({ passwordMismatch: true });
+      const existingErrors = confirmControl?.errors || {};
+      confirmControl?.setErrors({ ...existingErrors, passwordMismatch: true });
       return { passwordMismatch: true };
+    }
+
+    if (confirmControl?.hasError("passwordMismatch")) {
+      const { passwordMismatch: _, ...rest } = confirmControl.errors || {};
+      confirmControl.setErrors(Object.keys(rest).length ? rest : null);
     }
 
     return null;

@@ -1,4 +1,4 @@
-import { DatePipe } from "@angular/common";
+import { DatePipe, isPlatformBrowser } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,6 +6,7 @@ import {
   inject,
   input,
   output,
+  PLATFORM_ID,
 } from "@angular/core";
 import { Encuesta } from "@models/encuestas/encuesta.model";
 import { CardModule } from "primeng/card";
@@ -28,6 +29,7 @@ import { QrDownloadButton } from "@app/shared/components/qr-download-button";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EncuestaItem {
+  private readonly platformId = inject(PLATFORM_ID);
   readonly encuesta = input.required<Encuesta>();
 
   readonly onEdit = output<Encuesta>();
@@ -36,7 +38,10 @@ export class EncuestaItem {
 
   readonly urlQR = computed(() => {
     const id = this.encuesta().idEncuesta;
-    return `${window.location.origin}/encuestas/${id}`;
+    const origin = isPlatformBrowser(this.platformId)
+      ? window.location.origin
+      : "";
+    return `${origin}/encuestas/${id}`;
   });
 
   readonly fechaTexto = computed(() => {

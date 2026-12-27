@@ -79,8 +79,8 @@ export default class CrearEntrada implements OnInit {
       productoId: [null as number | null, [Validators.required]],
       cantidad: [1, [Validators.required, Validators.min(1)]],
       costoUnitario: [0, [Validators.required, Validators.min(0)]],
-      lote: [""],
-      fechaCaducidad: [null as Date | null],
+      lote: ["", [Validators.required]],
+      fechaCaducidad: [null as Date | null, [Validators.required]],
     });
 
     this.detalles.push(detalleGroup);

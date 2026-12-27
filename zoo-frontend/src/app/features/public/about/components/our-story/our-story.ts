@@ -1,6 +1,6 @@
+import { isPlatformBrowser } from "@angular/common";
 import {
   afterNextRender,
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   inject,
@@ -18,6 +18,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OurStory implements OnDestroy {
+  private readonly platformId = inject(PLATFORM_ID);
   private scrollTriggerInstance: ScrollTrigger | undefined;
 
   constructor() {
@@ -36,7 +37,7 @@ export class OurStory implements OnDestroy {
 
     const getToValue = () => -(animWrap.scrollWidth - window.innerWidth);
 
-    gsap.fromTo(
+    const tween = gsap.fromTo(
       animWrap,
       { x: 0 },
       {
@@ -52,9 +53,12 @@ export class OurStory implements OnDestroy {
         },
       },
     );
+    this.scrollTriggerInstance = tween.scrollTrigger ?? undefined;
   }
 
   ngOnDestroy(): void {
-    ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+    if (isPlatformBrowser(this.platformId)) {
+      this.scrollTriggerInstance?.kill();
+    }
   }
 }

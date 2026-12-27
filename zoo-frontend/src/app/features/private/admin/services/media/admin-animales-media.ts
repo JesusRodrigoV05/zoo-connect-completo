@@ -105,7 +105,7 @@ export class AdminAnimalesMultimedia {
     return this.http
       .get<
         PaginatedResponse<AnimalMediaApiResponse>
-      >(`${this.animalesUrl}/media/animals`, { params })
+      >(`${this.apiUrl}/animals/media/animals/`, { params })
       .pipe(
         map((response) => ({
           ...response,

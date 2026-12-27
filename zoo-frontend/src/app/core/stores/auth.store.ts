@@ -177,7 +177,7 @@ export const AuthStore = signalStore(
               });
 
               await router.navigate(["/verify-2fa"], {
-                queryParams: { session_token: loginResponse.session_token },
+                state: { session_token: loginResponse.session_token },
               });
               return;
             }
@@ -209,7 +209,16 @@ export const AuthStore = signalStore(
                 "Tu cuenta puede ser más segura si habilitas la verificación en dos pasos.",
               );
             }
-            await router.navigate(["/inicio"]);
+            const returnUrl = router.parseUrl(router.url).queryParams[
+              "returnUrl"
+            ];
+            const safeTarget =
+              typeof returnUrl === "string" &&
+              returnUrl.startsWith("/") &&
+              !returnUrl.startsWith("//")
+                ? returnUrl
+                : "/inicio";
+            await router.navigateByUrl(safeTarget);
           } catch (error: any) {
             handleError(error, "login");
           }
@@ -299,6 +308,7 @@ export const AuthStore = signalStore(
             const usuario = await firstValueFrom(authService.getProfile());
             patchState(store, {
               usuario,
+              twoFA: Boolean(usuario.isTotpEnabled),
               loading: false,
               error: null,
             });

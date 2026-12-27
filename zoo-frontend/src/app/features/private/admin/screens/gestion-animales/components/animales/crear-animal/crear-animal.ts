@@ -160,6 +160,9 @@ export default class CrearAnimal implements OnInit {
 
   private formatDate(date: string | Date): string {
     if (!date) return "";
+    if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+      return date.trim();
+    }
 
     const d = new Date(date);
 

@@ -73,7 +73,6 @@ export default class CrearSalida implements OnInit {
   habitatList = signal<{ label: string; value: number }[]>([]);
 
   destinosOptions = [
-    { label: "General", value: "general" },
     { label: "Animal", value: "animal" },
     { label: "Hábitat", value: "habitat" },
   ];
@@ -115,8 +114,8 @@ export default class CrearSalida implements OnInit {
     const detalleGroup = this.fb.group({
       productoId: [null as number | null, [Validators.required]],
       cantidad: [1, [Validators.required, Validators.min(0.01)]],
-      tipoDestino: ["general"],
-      destinoId: [null as number | null],
+      tipoDestino: ["animal", [Validators.required]],
+      destinoId: [null as number | null, [Validators.required]],
     });
 
     this.detalles.push(detalleGroup);

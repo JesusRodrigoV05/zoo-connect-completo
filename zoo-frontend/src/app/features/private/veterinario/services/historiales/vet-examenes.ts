@@ -79,6 +79,6 @@ export class VetExamenes {
   }
 
   deleteResultado(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}resultados-examen/${id}`);
+    return this.http.delete<void>(`${this.baseUrl}/resultados-examen/${id}`);
   }
 }

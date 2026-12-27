@@ -33,12 +33,27 @@ export class AdminQuizzes {
       .set("size", size.toString());
 
     return this.http
-      .get<PaginatedResponse<TriviaApiResponse>>(this.triviaUrl, { params })
+      .get<PaginatedResponse<TriviaApiResponse> | TriviaApiResponse[]>(
+        `${this.triviaUrl}/`,
+        { params },
+      )
       .pipe(
-        map((response) => ({
-          ...response,
-          items: response.items.map(TriviaAdapter.fromApi),
-        })),
+        map((response) => {
+          if (Array.isArray(response)) {
+            const items = response.map(TriviaAdapter.fromApi);
+            return {
+              items,
+              total: items.length,
+              page,
+              size,
+              pages: 1,
+            } as PaginatedResponse<Trivia>;
+          }
+          return {
+            ...response,
+            items: response.items.map(TriviaAdapter.fromApi),
+          };
+        }),
         catchError(() =>
           throwError(() => new Error("Error al obtener trivias")),
         ),
@@ -65,7 +80,7 @@ export class AdminQuizzes {
 
   createTrivia(triviaData: CreateTrivia): Observable<Trivia> {
     const request = TriviaAdapter.toCreateRequest(triviaData);
-    return this.http.post<TriviaApiResponse>(this.triviaUrl, request).pipe(
+    return this.http.post<TriviaApiResponse>(`${this.triviaUrl}/`, request).pipe(
       map(TriviaAdapter.fromApi),
       catchError(() => throwError(() => new Error("Error al crear la trivia"))),
     );
@@ -115,13 +130,25 @@ export class AdminQuizzes {
 
     return this.http
       .get<
-        PaginatedResponse<ParticipacionApiResponse>
+        PaginatedResponse<ParticipacionApiResponse> | ParticipacionApiResponse[]
       >(`${this.triviaUrl}/${triviaId}/participaciones`, { params })
       .pipe(
-        map((response) => ({
-          ...response,
-          items: response.items.map(ParticipacionAdapter.fromApi),
-        })),
+        map((response) => {
+          if (Array.isArray(response)) {
+            const items = response.map(ParticipacionAdapter.fromApi);
+            return {
+              items,
+              total: items.length,
+              page,
+              size,
+              pages: 1,
+            } as PaginatedResponse<ParticipacionTrivia>;
+          }
+          return {
+            ...response,
+            items: response.items.map(ParticipacionAdapter.fromApi),
+          };
+        }),
         catchError(() =>
           throwError(() => new Error("Error al obtener participaciones")),
         ),

@@ -112,6 +112,6 @@ export default class ListaDietas {
   }
 
   viewDieta(id: number) {
-    this.router.navigate(["/vet/dietas/detalle", id]);
+    this.router.navigate(["/vet/dietas/editar", id]);
   }
 }

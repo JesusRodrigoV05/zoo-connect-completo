@@ -51,7 +51,9 @@ export const MisTareasStore = signalStore(
                   }),
                 error: (err: any) => {
                   const errorMsg =
-                    err?.error?.message || "Error cargando tus tareas";
+                    err?.error?.detail ||
+                    err?.error?.message ||
+                    "Error cargando tus tareas";
                   toast.showError("Error de carga", errorMsg);
                   patchState(store, {
                     loading: false,
@@ -79,7 +81,7 @@ export const MisTareasStore = signalStore(
                   patchState(store, (state) => ({
                     tareas: state.tareas.map((t) =>
                       t.id === id
-                        ? { ...tareaCompletada, completada: true }
+                        ? { ...tareaCompletada, isCompleted: true }
                         : t,
                     ),
                     saving: false,
@@ -87,7 +89,9 @@ export const MisTareasStore = signalStore(
                 },
                 error: (err: any) => {
                   const errorMsg =
-                    err?.error?.message || "Error al completar tarea";
+                    err?.error?.detail ||
+                    err?.error?.message ||
+                    "Error al completar tarea";
                   toast.showError("Error", errorMsg);
 
                   patchState(store, {
@@ -150,7 +154,7 @@ export const MisTareasStore = signalStore(
                   patchState(store, (state) => ({
                     tareas: state.tareas.map((t) =>
                       t.id === id
-                        ? { ...t, completada: true, estado: "Completada" }
+                        ? { ...t, isCompleted: true, estado: "Completada" }
                         : t,
                     ),
                     saving: false,
@@ -158,14 +162,10 @@ export const MisTareasStore = signalStore(
                   }));
                 },
                 error: (err: any) => {
-                  console.error("[DEBUG FRONTEND] completarTareaAlimentacion ERROR", {
-                    status: err?.status,
-                    statusText: err?.statusText,
-                    errorBody: err?.error,
-                    errorMsg: err?.error?.message || err?.message,
-                  });
                   const errorMsg =
-                    err?.error?.message || "Error al registrar alimentación";
+                    err?.error?.detail ||
+                    err?.error?.message ||
+                    "Error al registrar alimentación";
                   toast.showError("Error", errorMsg);
 
                   patchState(store, {

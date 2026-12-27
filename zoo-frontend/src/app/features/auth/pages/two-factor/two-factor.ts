@@ -54,7 +54,10 @@ export default class TwoFactor {
     ],
   });
   constructor() {
-    const token = this.route.snapshot.queryParams["session_token"];
+    const stateToken =
+      typeof history !== "undefined" ? history.state?.session_token : undefined;
+    const token =
+      stateToken || this.route.snapshot.queryParams["session_token"];
     if (!token) {
       this.toastService.showError(
         "Error",

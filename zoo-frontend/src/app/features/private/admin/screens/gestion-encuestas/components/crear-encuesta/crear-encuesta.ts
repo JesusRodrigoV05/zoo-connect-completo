@@ -229,7 +229,7 @@ export default class CrearEncuesta implements OnInit {
         texto_pregunta: p.texto_pregunta,
         es_opcion_unica: p.es_opcion_unica,
         orden: i + 1,
-        opciones: p.es_opcion_unica
+        opciones: Array.isArray(p.opciones)
           ? p.opciones.map((op, j) => ({
               texto_opcion: op.texto_opcion,
               orden: j + 1,

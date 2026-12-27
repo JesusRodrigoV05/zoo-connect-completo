@@ -1,16 +1,13 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  inject,
-  OnInit,
-  PLATFORM_ID,
   viewChild,
 } from "@angular/core";
 import { gsap } from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
 import ScrollSmoother from "gsap/ScrollSmoother";
-import { isPlatformBrowser } from "@angular/common";
 import { createNoise2D } from "simplex-noise";
 
 @Component({
@@ -20,20 +17,20 @@ import { createNoise2D } from "simplex-noise";
   styleUrl: "./scrolling-rainbow.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ScrollingRainbow implements OnInit {
-  private platformID = inject(PLATFORM_ID);
-  contentRef = viewChild.required<ElementRef>("#content");
-  wrapperRef = viewChild.required<ElementRef>("#wrapper");
+export class ScrollingRainbow {
+  contentRef = viewChild<ElementRef>("content");
+  wrapperRef = viewChild<ElementRef>("wrapper");
 
-  ngOnInit(): void {
-    gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
-    if (isPlatformBrowser(this.platformID)) {
+  constructor() {
+    afterNextRender(() => {
+      gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
       this.initAnimation();
-    }
+    });
   }
 
   initAnimation(): void {
-    const content = this.contentRef().nativeElement;
+    const content = this.contentRef()?.nativeElement;
+    if (!content) return;
     const noise2D = createNoise2D();
 
     for (let i = 0; i < 5000; i++) {

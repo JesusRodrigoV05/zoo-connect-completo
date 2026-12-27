@@ -51,6 +51,7 @@ class UserOut(BaseModel):
     is_active: bool
     is_admin: bool
     role_id: int
+    is_totp_enabled: bool = False
     photo_url: Optional[str] = None 
     created_at: datetime 
 
@@ -65,6 +66,7 @@ class UserOutWithRole(BaseModel):
     is_active: bool
     is_admin: bool
     role_id: int
+    is_totp_enabled: bool = False
     photo_url: Optional[str] = None 
     created_at: datetime 
 

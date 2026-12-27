@@ -16,6 +16,7 @@ export interface Usuario {
     username: string,
     fotoUrl: string,
     activo: boolean,
+    isTotpEnabled?: boolean,
     rol: Rol,
     creadoEn: string,
 }
