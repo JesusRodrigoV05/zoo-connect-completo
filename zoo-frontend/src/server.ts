@@ -11,6 +11,14 @@ import { GoogleGenAI } from '@google/genai';
 import 'dotenv/config';
 import { QuizJsonSchema, QuizSchema } from '@models/quiz/quiz.schemas';
 import { environment } from '@env';
+import {
+  createRateLimiter,
+  sanitizeCity,
+  sanitizeQuizParams,
+} from './server-security';
+
+const weatherRateLimit = createRateLimiter(30, 60_000);
+const quizRateLimit = createRateLimiter(10, 60_000);
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -56,8 +64,15 @@ const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
-app.get('/api/weather', requireAuth, async (req, res, next) => {
-  const city = (req.query['city'] as string) || 'La Paz';
+app.get('/api/weather', async (req, res) => {
+  const clientKey = req.ip || 'unknown';
+  if (!weatherRateLimit(clientKey)) {
+    return res
+      .status(429)
+      .json({ error: 'Demasiadas solicitudes. Intente nuevamente más tarde.' });
+  }
+
+  const city = sanitizeCity(req.query['city']);
   const apiKey = process.env['WEATHER_API_KEY'];
 
   if (!apiKey) {
@@ -66,7 +81,7 @@ app.get('/api/weather', requireAuth, async (req, res, next) => {
       .json({ error: 'API Configuration Error: Key missing' });
   }
 
-  const apiUrl = `http://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${city}`;
+  const apiUrl = `https://api.weatherapi.com/v1/current.json?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(city)}`;
 
   try {
     const apiResponse = await fetch(apiUrl);
@@ -86,11 +101,17 @@ app.get('/api/weather', requireAuth, async (req, res, next) => {
 });
 
 app.get('/api/generate-quiz', requireAuth, async (req, res) => {
+  const clientKey = `${req.ip || 'unknown'}:${req.headers['authorization'] || ''}`;
+  if (!quizRateLimit(clientKey)) {
+    return res
+      .status(429)
+      .json({ error: 'Demasiadas solicitudes. Intente nuevamente más tarde.' });
+  }
+
   try {
-    const amount = req.query['amount'] || '5';
-    const difficulty = req.query['difficulty'] || 'medio';
-    const topic =
-      (req.query['category'] as string) || 'Fauna Silvestre y Conservación';
+    const { amount, difficulty, topic } = sanitizeQuizParams(
+      req.query as Record<string, unknown>,
+    );
 
     const ai = new GoogleGenAI({});
 
@@ -117,7 +138,6 @@ app.get('/api/generate-quiz', requireAuth, async (req, res) => {
     console.error('Error generando quiz con Gemini:', error);
     return res.status(500).json({
       error: 'Error al generar el quiz',
-      details: error instanceof Error ? error.message : 'Unknown',
     });
   }
 });

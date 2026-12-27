@@ -16,7 +16,11 @@ export default async function handler(req, res) {
       const fs = await import('fs');
       const path = await import('path');
       
-      const indexPath = path.join(process.cwd(), 'dist/zoo-connect-web/browser/index.html');
+      const browserDist = path.join(process.cwd(), 'dist/zoo-connect-web/browser');
+      const csrPath = path.join(browserDist, 'index.csr.html');
+      const indexPath = fs.existsSync(csrPath)
+        ? csrPath
+        : path.join(browserDist, 'index.html');
       const indexHtml = fs.readFileSync(indexPath, 'utf-8');
       
       console.log('[SSR] Serving fallback HTML');
@@ -29,7 +33,6 @@ export default async function handler(req, res) {
           <body>
             <h1>Error del Servidor</h1>
             <p>La aplicación no se pudo cargar correctamente.</p>
-            <pre>${error.message}</pre>
           </body>
         </html>
       `);

@@ -17,9 +17,9 @@
 - [x] T2 | S1 | inline | Clean & stabilize backend/frontend test suites + local test runners GREEN | done (4b261fc; pytest 25/25, vitest 25/25, ng build ok)
 - [x] T3 | S1 | inline | Selective non-security backports (7ad4031, f21d857, a899070, ad6f341) + tests | done (8dc8a8e; pytest 28/28, vitest 28/28, ng build ok)
 - [x] T4 | S2 | inline | Backend BLOCKING runtime & seed fixes + regression tests | done (9f7f801; pytest 34/34)
-- [x] T5 | S2 | inline | Frontend BLOCKING guards, auth-interceptor, SSR init & crear-usuario + tests | done (commit pending; vitest 35/35, ng build ok)
-- [ ] T6 | S2 | inline | SSR BFF (server.ts) & Vercel fallback (api/index.js) hardening + tests | in_progress
-- [ ] T7 | S3 | inline | Backend HIGH security, RBAC/IDOR, slowapi, WeasyPrint, tareas & SQLAlchemy 2.0 | pending
+- [x] T5 | S2 | inline | Frontend BLOCKING guards, auth-interceptor, SSR init & crear-usuario + tests | done (4d2a7f9; vitest 35/35, ng build ok)
+- [x] T6 | S2 | inline | SSR BFF (server.ts) & Vercel fallback (api/index.js) hardening + tests | done (commit pending; vitest 40/40, ng build ok)
+- [ ] T7 | S3 | inline | Backend HIGH security, RBAC/IDOR, slowapi, WeasyPrint, tareas & SQLAlchemy 2.0 | in_progress
 - [ ] T8 | S3 | inline | Frontend HIGH broken URLs/404s, ejecucion-tarea store, forms, 2FA & SSR globals | pending
 - [ ] T9 | S4 | inline | Backend MEDIUM/LOW survey stats, Kardex --, N+1, StockLote & schema hygiene | pending
 - [ ] T10 | S4 | inline | Frontend MEDIUM/LOW RxJS catchError, stores, title strategy & cleanup | pending
