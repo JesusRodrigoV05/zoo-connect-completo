@@ -135,17 +135,86 @@ app.use('/zooconnect', async (req: Request, res: Response) => {
   }
 });
 
-app.get('/api/weather', requireAuth, async (req, res, next) => {
-  const city = (req.query['city'] as string) || 'La Paz';
-  const apiKey = process.env['WEATHER_API_KEY'];
+const CITY_PATTERN = /^[\p{L}\p{N}\s,.-]{1,64}$/u;
+const ALLOWED_DIFFICULTIES = new Set([
+  'facil',
+  'fácil',
+  'medio',
+  'dificil',
+  'difícil',
+]);
+const MAX_RATE_LIMIT_KEYS = 2000;
 
+function createRateLimiter(maxRequests: number, windowMs: number) {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const now = Date.now();
+    if (buckets.size >= MAX_RATE_LIMIT_KEYS) {
+      for (const [k, entry] of buckets.entries()) {
+        if (entry.resetAt <= now) {
+          buckets.delete(k);
+        }
+      }
+      if (buckets.size >= MAX_RATE_LIMIT_KEYS) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey !== undefined) {
+          buckets.delete(oldestKey);
+        }
+      }
+    }
+
+    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const current = buckets.get(key);
+    if (!current || current.resetAt <= now) {
+      buckets.set(key, { count: 1, resetAt: now + windowMs });
+      next();
+      return;
+    }
+
+    if (current.count >= maxRequests) {
+      res.status(429).json({ error: 'Demasiadas solicitudes. Intenta nuevamente más tarde.' });
+      return;
+    }
+
+    current.count += 1;
+    next();
+  };
+}
+
+const weatherRateLimit = createRateLimiter(30, 60_000);
+const quizRateLimit = createRateLimiter(10, 60_000);
+
+function sanitizeTopic(raw: unknown): string {
+  if (typeof raw !== 'string') {
+    return 'Fauna Silvestre y Conservación';
+  }
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100);
+  return cleaned || 'Fauna Silvestre y Conservación';
+}
+
+app.get('/api/weather', requireAuth, weatherRateLimit, async (req, res) => {
+  const rawCity = typeof req.query['city'] === 'string' ? req.query['city'].trim() : '';
+  const city = rawCity || 'La Paz';
+
+  if (!CITY_PATTERN.test(city)) {
+    return res.status(400).json({ error: 'Ciudad inválida' });
+  }
+
+  const apiKey = process.env['WEATHER_API_KEY'];
   if (!apiKey) {
     return res
       .status(500)
-      .json({ error: 'API Configuration Error: Key missing' });
+      .json({ error: 'Servicio de clima no configurado' });
   }
 
-  const apiUrl = `http://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${city}`;
+  const apiUrl = new URL('https://api.weatherapi.com/v1/current.json');
+  apiUrl.searchParams.set('key', apiKey);
+  apiUrl.searchParams.set('q', city);
 
   try {
     const apiResponse = await fetch(apiUrl);
@@ -160,20 +229,33 @@ app.get('/api/weather', requireAuth, async (req, res, next) => {
 
     return res.json(data);
   } catch (error) {
+    console.error('Error fetching weather data:', error);
     return res.status(500).json({ error: 'Internal Server Error' });
   }
 });
 
-app.get('/api/generate-quiz', requireAuth, async (req, res) => {
-  try {
-    const amount = req.query['amount'] || '5';
-    const difficulty = req.query['difficulty'] || 'medio';
-    const topic =
-      (req.query['category'] as string) || 'Fauna Silvestre y Conservación';
+app.get('/api/generate-quiz', requireAuth, quizRateLimit, async (req, res) => {
+  const apiKey = process.env['GEMINI_API_KEY'];
+  if (!apiKey) {
+    return res.status(500).json({ error: 'Servicio de quiz no configurado' });
+  }
 
+  const parsedAmount = Number.parseInt(String(req.query['amount'] ?? '5'), 10);
+  const amount = Number.isFinite(parsedAmount)
+    ? Math.min(15, Math.max(1, parsedAmount))
+    : 5;
+
+  const rawDifficulty =
+    typeof req.query['difficulty'] === 'string'
+      ? req.query['difficulty'].trim().toLowerCase()
+      : 'medio';
+  const difficulty = ALLOWED_DIFFICULTIES.has(rawDifficulty) ? rawDifficulty : 'medio';
+
+  const topic = sanitizeTopic(req.query['category']);
+
+  try {
     // AJUSTE EXACTO SEGÚN LA DOCUMENTACIÓN OFICIAL DEL SDK UNIFICADO
-    const apiKey = process.env['GEMINI_API_KEY'] || '';
-    const ai = new GoogleGenAI({ vertexai: false, apiKey: apiKey }); // <-- Objeto estructurado
+    const ai = new GoogleGenAI({ vertexai: false, apiKey });
 
     const prompt = `
           Genera un quiz educativo sobre: "${topic}".
@@ -181,7 +263,7 @@ app.get('/api/generate-quiz', requireAuth, async (req, res) => {
         `;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash', // Tu modelo asignado para los cuestionarios de ZooConnect
+      model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
         systemInstruction: 'Eres un experto zoólogo y educador veterinario.',
@@ -198,7 +280,6 @@ app.get('/api/generate-quiz', requireAuth, async (req, res) => {
     console.error('Error generando quiz con Gemini:', error);
     return res.status(500).json({
       error: 'Error al generar el quiz',
-      details: error instanceof Error ? error.message : 'Unknown',
     });
   }
 });
