@@ -32,7 +32,7 @@ import { OnboardingService } from "@app/shared/services/onboarding.service";
     CrearTipoTarea,
   ],
   templateUrl: "./configuracion.html",
-  styleUrl: "../../../lista-styles.scss",
+  styleUrl: "../../../../../../../shared/styles/lista-styles.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
 })

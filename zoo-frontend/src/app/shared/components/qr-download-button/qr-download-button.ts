@@ -13,7 +13,6 @@ import { TooltipModule } from "primeng/tooltip";
   selector: "zoo-qr-download-button",
   imports: [ButtonModule, TooltipModule],
   templateUrl: "./qr-download-button.html",
-  styleUrl: "./qr-download-button.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QrDownloadButton {

@@ -24,7 +24,7 @@ interface NotificationPreferences {
   selector: "notificaciones-ajustes",
   imports: [ToggleSwitchModule, ButtonModule, TooltipModule, FormsModule, CardModule],
   templateUrl: "./notificaciones-ajustes.html",
-  styleUrls: ["./notificaciones-ajustes.scss", "../settings-content.scss"],
+  styleUrls: ["../settings-content.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class NotificacionesAjustes {

@@ -16,7 +16,6 @@ import { SplitterLayout } from '@core/layout/splitter-layout';
     NavMenuGestion,
   ],
   templateUrl: './gestion-usuarios.html',
-  styleUrl: './gestion-usuarios.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GestionUsuarios {

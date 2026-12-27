@@ -25,7 +25,6 @@ import { ButtonModule } from 'primeng/button';
     ButtonModule,
   ],
   templateUrl: './profile-button.html',
-  styleUrl: './profile-button.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileButton {

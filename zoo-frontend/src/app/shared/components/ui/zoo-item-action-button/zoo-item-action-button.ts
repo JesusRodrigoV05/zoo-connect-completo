@@ -66,7 +66,6 @@ const ACTION_CONFIG: Record<ActionType, ActionConfig> = {
   selector: "zoo-item-action-button",
   imports: [ButtonModule, TooltipModule],
   templateUrl: "./zoo-item-action-button.html",
-  styleUrl: "./zoo-item-action-button.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZooItemActionButton {

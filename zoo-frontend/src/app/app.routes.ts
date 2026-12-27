@@ -96,11 +96,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import("./features/public/animales/screens/animal-detail/animal-detail"),
       },
-      {
-        path: "",
-        redirectTo: "inicio",
-        pathMatch: "full",
-      },
     ],
   },
   {

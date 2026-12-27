@@ -37,7 +37,7 @@ import { NoticiaItem } from "../noticia-item/noticia-item";
   ],
   providers: [NoticiasStore],
   templateUrl: "./lista-noticias.html",
-  styleUrl: "../../../lista-styles.scss",
+  styleUrl: "../../../../../../../shared/styles/lista-styles.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ListaNoticias {

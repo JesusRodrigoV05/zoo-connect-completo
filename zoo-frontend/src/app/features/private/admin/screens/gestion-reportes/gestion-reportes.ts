@@ -5,7 +5,6 @@ import { MainContainer } from '@app/shared/components/main-container';
   selector: 'zoo-gestion-reportes',
   imports: [MainContainer],
   templateUrl: './gestion-reportes.html',
-  styleUrl: './gestion-reportes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export default class GestionReportes {

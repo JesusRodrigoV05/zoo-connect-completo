@@ -46,7 +46,7 @@ import { AuthStore } from "@stores/auth.store";
   ],
   providers: [ConfirmationService],
   templateUrl: "./lista-especies.html",
-  styleUrl: "../../../../lista-styles.scss",
+  styleUrl: "../../../../../../../../shared/styles/lista-styles.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ListaEspecies {

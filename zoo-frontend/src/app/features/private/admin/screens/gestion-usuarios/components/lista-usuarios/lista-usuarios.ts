@@ -25,7 +25,7 @@ import { OnboardingService } from "@app/shared/services/onboarding.service";
   selector: "zoo-lista-usuarios",
   imports: [Loader, DataView, ButtonModule, UsuarioItem, RouterLink],
   templateUrl: "./lista-usuarios.html",
-  styleUrl: "../../../lista-styles.scss",
+  styleUrl: "../../../../../../../shared/styles/lista-styles.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ListaUsuarios {

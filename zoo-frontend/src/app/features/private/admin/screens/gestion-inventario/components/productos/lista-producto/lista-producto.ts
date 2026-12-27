@@ -38,7 +38,7 @@ import { AuthStore } from "@stores/auth.store";
     ProductoItem,
   ],
   templateUrl: "./lista-producto.html",
-  styleUrl: "../../../../lista-styles.scss",
+  styleUrl: "../../../../../../../../shared/styles/lista-styles.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
 })

@@ -9,7 +9,6 @@ import { SplitterLayout } from "@core/layout/splitter-layout";
   selector: "app-gestion-tareas",
   imports: [SplitterLayout, MainContainer, NavMenuGestion, RouterOutlet],
   templateUrl: "./gestion-tareas.html",
-  styleUrl: "./gestion-tareas.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GestionTareas {

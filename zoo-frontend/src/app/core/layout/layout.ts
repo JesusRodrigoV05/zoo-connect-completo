@@ -29,7 +29,6 @@ import {
     SidebarMenu,
   ],
   templateUrl: './layout.html',
-  styleUrl: './layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class Layout {

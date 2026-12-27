@@ -9,7 +9,6 @@ import { SplitterLayout } from "@core/layout/splitter-layout";
   selector: "app-gestion-inventario",
   imports: [SplitterLayout, MainContainer, NavMenuGestion, RouterOutlet],
   templateUrl: "./gestion-inventario.html",
-  styleUrl: "./gestion-inventario.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GestionInventario {

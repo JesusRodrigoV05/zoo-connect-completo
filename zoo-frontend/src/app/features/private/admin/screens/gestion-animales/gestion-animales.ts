@@ -16,7 +16,6 @@ import { SplitterLayout } from '@core/layout/splitter-layout';
     NavMenuGestion,
   ],
   templateUrl: './gestion-animales.html',
-  styleUrl: './gestion-animales.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GestionAnimales {

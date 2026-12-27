@@ -20,7 +20,6 @@ import { SplitterLayout } from "@core/layout/splitter-layout";
     NavMenuGestion,
   ],
   templateUrl: "./gestion-noticias.html",
-  styleUrl: "./gestion-noticias.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GestionNoticias {

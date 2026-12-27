@@ -16,7 +16,6 @@ import { SplitterLayout } from "@core/layout/splitter-layout";
     NavMenuVet,
   ],
   templateUrl: "./gestion-dietas.html",
-  styleUrl: "./gestion-dietas.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GestionDietas {

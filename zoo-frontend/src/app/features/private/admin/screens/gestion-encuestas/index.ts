@@ -1,1 +1,0 @@
-export { default as GestionEncuestas } from "./gestion-encuestas";

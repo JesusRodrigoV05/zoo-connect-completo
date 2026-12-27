@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { MainContainer } from "@app/shared/components/main-container";
-import { NavMenuVet } from "../../cuidador/components/nav-menu-vet/nav-menu-vet";
+import { NavMenuVet } from "../components/nav-menu-vet/nav-menu-vet";
 import { MenuButton } from "@models/common/menu-button.mode";
 import { SplitterLayout } from "@core/layout/splitter-layout";
 
@@ -9,7 +9,6 @@ import { SplitterLayout } from "@core/layout/splitter-layout";
   selector: "app-gestion-historiales",
   imports: [RouterOutlet, SplitterLayout, MainContainer, NavMenuVet],
   templateUrl: "./gestion-historiales.html",
-  styleUrl: "./gestion-historiales.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GestionHistoriales {
