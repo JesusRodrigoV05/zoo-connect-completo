@@ -11,7 +11,7 @@ os.environ["CLOUDINARY_API_SECRET"] = "test"
 os.environ["MAIL_USERNAME"] = "test@test.com"
 os.environ["MAIL_PASSWORD"] = "test"
 os.environ["MAIL_FROM"] = "test@test.com"
-os.environ["TOTP_ENCRYPTION_KEY"] = "test-key-32chars-xxxxxxxx"
+os.environ["TOTP_ENCRYPTION_KEY"] = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 
@@ -54,7 +54,6 @@ def test_role_admin(db_session):
     role = Role(
         id=1,
         name=UserRole.ADMINISTRADOR.value,
-        description="Administrador del sistema"
     )
     db_session.add(role)
     db_session.commit()
@@ -68,7 +67,6 @@ def test_role_visitante(db_session):
     role = Role(
         id=2,
         name=UserRole.VISITANTE.value,
-        description="Visitante del zoológico"
     )
     db_session.add(role)
     db_session.commit()

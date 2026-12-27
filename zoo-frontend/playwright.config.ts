@@ -21,7 +21,7 @@ export default defineConfig({
   },
   use: {
     baseURL,
-    headless: process.env.E2E_HEADLESS === "true",
+    headless: process.env.E2E_HEADLESS !== "false",
     launchOptions: {
       slowMo: 500,
     },

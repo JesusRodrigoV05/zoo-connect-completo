@@ -119,10 +119,12 @@ def test_update_producto_excluye_stock_actual():
     db_producto.tipo_producto_id = 1
     db_producto.unidad_medida_id = 1
 
-    producto_in = ProductoUpdate(
-        nombre_producto="Carne modificada",
-        stock_minimo=Decimal("10.00"),
-    )
+    producto_in = ProductoUpdate.model_validate({
+        "nombre_producto": "Carne modificada",
+        "stock_minimo": Decimal("10.00"),
+        "stock_actual": Decimal("999.00"),
+    })
+    assert "stock_actual" not in producto_in.model_dump(exclude_unset=True)
 
     # 2. Lógica de la prueba
     update_producto(db, db_producto, producto_in)
@@ -130,6 +132,7 @@ def test_update_producto_excluye_stock_actual():
     # 3. Verificación del resultado esperado (Assert)
     # stock_actual no debe haber sido modificado por la función
     assert db_producto.stock_actual == Decimal("50.00")
+    assert db_producto.nombre_producto == "Carne modificada"
     db.commit.assert_called_once()
 
 
