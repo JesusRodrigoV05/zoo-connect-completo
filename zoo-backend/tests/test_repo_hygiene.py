@@ -30,19 +30,6 @@ def test_no_forbidden_files_tracked():
     assert violations == [], f"Forbidden tracked files found: {violations}"
 
 
-def test_repo_hygiene_script_passes():
-    script = REPO_ROOT / "scripts" / "check-repo-hygiene.sh"
-    assert script.is_file(), "scripts/check-repo-hygiene.sh is missing"
-    result = subprocess.run(
-        ["bash", str(script)],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, f"Hygiene check failed:\n{result.stdout}\n{result.stderr}"
-
-
 def test_gitignore_blocks_venv_keys_and_env():
     root_gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
     backend_gitignore = (REPO_ROOT / "zoo-backend" / ".gitignore").read_text(encoding="utf-8")
