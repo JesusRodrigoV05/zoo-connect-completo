@@ -197,10 +197,19 @@ def delete_animal_media_file(media_id: int, db: Session = Depends(get_db), curre
     return None
 
 @router.get("/animals/{animal_id}/media", response_model=Page[MediaOutAnimal], tags=["Media"])
-def get_all_media_for_animal(animal_id: int, db: Session = Depends(get_db)):
+def get_all_media_for_animal(
+    animal_id: int,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
     db_animal = crud_animal.get_animal(db, animal_id)
     if not db_animal:
         raise HTTPException(status_code=404, detail="Animal no encontrado")
+
+    user_role = getattr(getattr(current_user, 'role', None), 'name', 'visitante').lower()
+    allowed_roles = {"administrador", "veterinario", "cuidador"}
+    if not db_animal.es_publico and user_role not in allowed_roles:
+        raise HTTPException(status_code=403, detail="No tiene permiso para ver los medios de este animal")
         
     return paginate(crud_animal.get_media_by_animal_id(db, animal_id=animal_id))
 

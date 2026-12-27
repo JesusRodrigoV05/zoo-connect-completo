@@ -4,7 +4,7 @@ from fastapi_pagination import Page
 from fastapi_pagination.ext.sqlalchemy import paginate
 
 from app.db.session import get_db
-from app.core.dependencies import require_animal_management_permission, get_current_active_user
+from app.core.dependencies import require_animal_management_permission
 
 from app.crud import dieta as crud_dieta
 from app.crud import tarea as crud_tarea
@@ -51,7 +51,7 @@ def get_dieta(
 ):
     return db_obj
 
-@router.put("/dietas/{id}", response_model=schemas_dieta.DietaOut, dependencies=[Depends(require_admin_user := require_animal_management_permission)]) 
+@router.put("/dietas/{id}", response_model=schemas_dieta.DietaOut, dependencies=[Depends(require_animal_management_permission)]) 
 def update_dieta(
     id: int,
     dieta_in: schemas_dieta.DietaUpdate,
@@ -74,16 +74,10 @@ def soft_delete_dieta(
 def get_sugerencia_dieta_para_tarea(
     id_tarea: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_animal_management_permission)
 ):
 
     db_tarea = _get_tarea_local_or_404(id_tarea, db)
-    
-    print(f"[DEBUG sugerencia-dieta] tarea_id={id_tarea}, animal_id={db_tarea.animal_id}, tipo_tarea_id={db_tarea.tipo_tarea_id}, tarea_recurrente_id={db_tarea.tarea_recurrente_id}")
-    if db_tarea.tarea_recurrente_id:
-        print(f"[DEBUG sugerencia-dieta] tarea_id={id_tarea} generada por plantilla recurrente ID={db_tarea.tarea_recurrente_id}")
-    if db_tarea.animal_id is None:
-        print(f"[DEBUG sugerencia-dieta] WARNING: tarea_id={id_tarea} es de alimentacion pero NO tiene animal_id")
 
     if db_tarea.tipo_tarea_id != TipoTareaId.ALIMENTACION and "alimentacion" not in str(db_tarea.tipo_tarea.nombre_tipo_tarea).lower():
          raise HTTPException(
@@ -97,12 +91,7 @@ def get_sugerencia_dieta_para_tarea(
             detail="La tarea no esta asignada a un animal especifico"
         )
 
-    print(f"[DEBUG sugerencia-dieta] Buscando dieta para animal_id={db_tarea.animal_id}...")
     dieta = crud_dieta.get_dieta_for_animal(db, animal_id=db_tarea.animal_id)
-    if dieta:
-        print(f"[DEBUG sugerencia-dieta] Dieta ENCONTRADA: id={dieta.id_dieta}, nombre={dieta.nombre_dieta}, detalles={len(dieta.detalles_dieta)}")
-    else:
-        print(f"[DEBUG sugerencia-dieta] Dieta NO ENCONTRADA para animal_id={db_tarea.animal_id}")
     
     if not dieta:
         raise HTTPException(

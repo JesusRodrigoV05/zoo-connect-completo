@@ -201,8 +201,14 @@ def asignar_tarea(db: Session, db_tarea: Tarea, db_usuario_asignar: User) -> Tar
     if db_tarea.usuario_asignado_id is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Esta tarea ya ha sido asignada")
     
-    if db_usuario_asignar.role.name != UserRole.CUIDADOR.value and not db_usuario_asignar.is_admin:
-       raise HTTPException(status_code=400, detail=f"El usuario debe ser Cuidador")
+    allowed_roles = {
+        UserRole.ADMINISTRADOR.value,
+        UserRole.CUIDADOR.value,
+        UserRole.VETERINARIO.value,
+    }
+    role_name = getattr(getattr(db_usuario_asignar, "role", None), "name", None)
+    if role_name not in allowed_roles and not db_usuario_asignar.is_admin:
+       raise HTTPException(status_code=400, detail="El usuario no tiene un rol autorizado para cumplir tareas")
 
     db_tarea.usuario_asignado_id = db_usuario_asignar.id
     db.add(db_tarea)
@@ -226,6 +232,8 @@ def completar_tarea_simple(db: Session, db_tarea: Tarea, db_usuario: User, notas
 
     if db_tarea.tipo_tarea_id == TipoTareaId.ALIMENTACION:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Esta es una tarea de alimentacion. Use el endpoint especifico")
+    if db_tarea.tipo_tarea_id == TipoTareaId.TRATAMIENTO_MEDICO:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Esta es una tarea de tratamiento medico. Use el endpoint especifico")
         
     db_tarea.is_completed = True
     db_tarea.fecha_completada = datetime.now()

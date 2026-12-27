@@ -120,10 +120,22 @@ def require_inventory_read_permission(
 
 
 def require_veterinario(current_user: User = Depends(get_current_active_user)):
-    is_vet = current_user.role.name.upper() == "VETERINARIO" or current_user.role_id == RolId.VETERINARIO
+    role_name = str(getattr(current_user.role, "name", "") or "").upper()
+    is_vet = role_name == "VETERINARIO" or current_user.role_id == RolId.VETERINARIO
     if not is_vet:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Se requieren permisos de Veterinario para realizar esta accion"
+        )
+    return current_user
+
+
+def require_veterinario_or_admin(current_user: User = Depends(get_current_active_user)):
+    role_name = str(getattr(current_user.role, "name", "") or "").upper()
+    is_vet = role_name == "VETERINARIO" or current_user.role_id == RolId.VETERINARIO
+    if not (is_vet or getattr(current_user, "is_admin", False)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Se requieren permisos de Veterinario o Administrador para realizar esta accion"
         )
     return current_user

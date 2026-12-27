@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from datetime import datetime, date
 from typing import List, Optional
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from weasyprint import HTML, CSS
 from sqlalchemy.orm import Session
 from sqlalchemy import func, text
@@ -20,7 +20,10 @@ TEMPLATE_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "templates" / "assets"
 CSS_DIR = BASE_DIR / "templates" / "css"
 
-env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)))
+env = Environment(
+    loader=FileSystemLoader(str(TEMPLATE_DIR)),
+    autoescape=select_autoescape(["html", "xml"]),
+)
 
 class ReportService:
 

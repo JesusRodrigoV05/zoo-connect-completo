@@ -1,7 +1,9 @@
-from typing import Annotated, List
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from typing import Annotated, List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Response
 from sqlalchemy.orm import Session
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+from app.core.config import settings
 from fastapi_pagination import Page
 from fastapi_pagination.ext.sqlalchemy import paginate
 
@@ -56,7 +58,7 @@ def _get_cuidador_or_404(usuario_id: int, db: Session):
     return usuario
 
 def get_today():
-    return date.today()
+    return datetime.now(ZoneInfo(settings.TIMEZONE)).date()
 
 #Gestion tipos tare
 
@@ -148,16 +150,17 @@ def create_tarea_manual(
 
 @router.get("/mis-tareas", response_model=Page[schemas_tarea.TareaOut])
 def list_mis_tareas(
-    fecha: Annotated[date, Depends(get_today)],
+    fecha: Optional[date] = Query(default=None),
     is_completed: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
+    target_fecha = fecha or get_today()
     query = crud_tarea.get_tareas_query(
         db,
         is_completed=is_completed,
         usuario_asignado_id=current_user.id,
-        fecha_programada=fecha
+        fecha_programada=target_fecha
     )
     return paginate(query)
 
@@ -170,16 +173,15 @@ def list_tareas_sin_asignar(
 
 @router.get("/asignadas-hoy", response_model=Page[schemas_tarea.TareaOut], dependencies=[Depends(require_admin_user)])
 def list_tareas_asignadas_hoy(
-    fecha: Annotated[date, Depends(get_today)],
+    fecha: Optional[date] = Query(default=None),
     db: Session = Depends(get_db),
 ):
-    query = crud_tarea.get_tareas_query(db, fecha_programada=fecha)
+    target_fecha = fecha or get_today()
+    query = crud_tarea.get_tareas_query(db, fecha_programada=target_fecha)
     return paginate(query)
 
 from fastapi.encoders import jsonable_encoder
 import logging
-
-logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger(__name__)
 @router.put("/{id_tarea}/asignar", response_model=schemas_tarea.TareaOut, dependencies=[Depends(require_admin_user)])

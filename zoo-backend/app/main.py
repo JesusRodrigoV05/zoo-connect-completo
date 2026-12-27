@@ -4,7 +4,10 @@ from contextlib import asynccontextmanager
 from fastapi.concurrency import run_in_threadpool
 
 from fastapi_pagination import add_pagination
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from app.core.config import settings
+from app.rate_limiting import limiter
 from app.scripts.create_admin import create_default_admin
 from app.scripts.create_vet import create_default_vet
 from app.scripts.seeds import init_db 
@@ -49,6 +52,9 @@ app = FastAPI(
     description="API para la gestion de un zoologico",
     version="5.0.0",
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,

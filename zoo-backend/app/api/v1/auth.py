@@ -7,7 +7,7 @@ from app.schemas.user import UserCreate, UserOut, UserUpdateProfile
 from app.crud import user as crud_user
 from app.crud import token as crud_token
 from app.crud.auth import authenticate_user
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import get_current_active_user, get_optional_current_user
 from app.core.config import settings
 from app.models.user import User
 #reset token
@@ -149,7 +149,9 @@ async def login(
 
 #2fA
 @router.post("/2fa/verify-login", response_model=TokenResponse)
+@limiter.limit("10/minute")
 async def verify_login_2fa(
+    request: Request,
     body: TOTPLoginRequest,
     response: Response,
     background_tasks: BackgroundTasks,
@@ -178,6 +180,12 @@ async def verify_login_2fa(
     if not user or not user.is_active or not user.is_totp_enabled:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario no válido para 2FA")
 
+    if policia.is_account_locked(user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cuenta bloqueada temporalmente, intente mas tarde",
+        )
+
     # 3. Verificar el codigo
     is_code_valid = False
     
@@ -200,6 +208,11 @@ async def verify_login_2fa(
             user_id=user.id,
             attempted_email=user.email
         )
+        await policia.increment_login_failure(user.email, cache)
+        failures = await policia.get_login_failures(user.email, cache)
+        if failures >= policia.MAX_FAILED_ATTEMPTS:
+            background_tasks.add_task(policia.lock_account, user_id=user.id)
+            await policia.clear_login_failures(user.email, cache)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Codigo 2fa invalido")
 
 
@@ -261,11 +274,18 @@ def refresh_token(
     if not crud_token.is_refresh_token_valid(db, jti):
         raise HTTPException(status_code=401, detail="Refresh token inalido")
 
-    crud_token.revoke_refresh_token_by_jti(db, jti)
     user = crud_user.get_user_by_email(db, sub)
     if not user:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Usuario inactivo")
+    if policia.is_account_locked(user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cuenta bloqueada temporalmente, intente mas tarde",
+        )
 
+    crud_token.revoke_refresh_token_by_jti(db, jti)
     new_access_token, new_refresh_token = _issue_tokens_for_user(user, db)
     set_refresh_cookie(response, new_refresh_token)
     
@@ -284,13 +304,18 @@ def logout(body: TokenRefreshRequest, db: Session = Depends(get_db), current_use
     return {"msg": "logout OK"}
 """
 @router.post("/logout")
-def logout(response: Response, db: Session = Depends(get_db), refresh_token: Optional[str] = Cookie(None), current_user: User = Depends(get_current_active_user)
+def logout(
+    response: Response,
+    db: Session = Depends(get_db),
+    refresh_token: Optional[str] = Cookie(None),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     if refresh_token:
         try:
             decoded = jwt.decode(refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
             jti = decoded.get("jti")
-            if jti:
+            sub = decoded.get("sub")
+            if jti and (current_user is None or sub == current_user.email):
                 crud_token.revoke_refresh_token_by_jti(db, jti)
         except JWTError:
             pass
@@ -338,6 +363,10 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
         )
 
     crud_user.update_password(db, db_user=user, new_password=body.new_password)
+    crud_token.revoke_all_user_refresh_tokens(db, user_id=user.id)
+    user.locked_until = None
+    db.add(user)
+    db.commit()
     
     crud_token.delete_reset_token(db, token=body.token)
     

@@ -5,7 +5,7 @@ from fastapi_pagination.ext.sqlalchemy import paginate
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.dependencies import get_current_active_user, require_animal_management_permission, require_admin_user, require_veterinario
+from app.core.dependencies import get_current_active_user, require_animal_management_permission, require_admin_user, require_veterinario, require_veterinario_or_admin
 from app.models.user import User
 from app.models import veterinario as models_vet 
 
@@ -126,7 +126,7 @@ def update_historial(
     id: int,
     historial_in: schemas_vet.HistorialMedicoUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_veterinario)
+    current_user: User = Depends(require_veterinario_or_admin)
 ):
     db_historial = crud_vet.get_historial(db, id)
     if not db_historial:
@@ -162,7 +162,7 @@ def update_procedimiento(
 def delete_procedimiento(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_animal_management_permission)
+    current_user: User = Depends(require_veterinario_or_admin)
 ):
     return crud_vet.delete_procedimiento(db, id)
 

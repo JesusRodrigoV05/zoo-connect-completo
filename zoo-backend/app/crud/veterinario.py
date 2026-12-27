@@ -308,55 +308,61 @@ def create_receta(
              raise HTTPException(status_code=404, detail="El usuario asignado para la tarea no existe")
         
 
-    #4 Crear objeto receta
-    db_receta = models_vet.RecetaMedica(
-        **receta_in.model_dump(),
-        historial_medico_id=historial_id
-    )
-    db.add(db_receta)
-    db.flush() 
-
-    #logica hibrida
-    if receta_in.generar_tarea_automatica:
-        
-        titulo_tarea = f"Tratamiento: {receta_in.producto_id} (Ver Receta) - {historial.animal.nombre_animal}"
-        
-        # CASO A tarea recurrente y cron
-        if receta_in.frecuencia_cron:
-            nueva_plantilla = TareaRecurrente(
-                titulo_plantilla=titulo_tarea,
-                descripcion_plantilla=f"Seguir instrucciones receta ID {db_receta.id_receta}",
-                tipo_tarea_id=TipoTareaId.TRATAMIENTO_MEDICO,
-                usuario_asignado_id=receta_in.usuario_asignado_id,
-                frecuencia_cron=receta_in.frecuencia_cron,
-                is_active=True,
-                animal_id=historial.animal_id,
-                habitat_id=historial.animal.habitat_id
-            )
-            db.add(nueva_plantilla)
-        
-        # CASO B tarea simple sin cron
-        else:
-            nueva_tarea = Tarea(
-                titulo=f"Dosis Única: {titulo_tarea}",
-                descripcion_tarea=receta_in.instrucciones_administracion or "Aplicar dosis unica",
-                tipo_tarea_id=TipoTareaId.TRATAMIENTO_MEDICO,
-
-                fecha_programada=date.today(),
-                
-                usuario_asignado_id=receta_in.usuario_asignado_id,
-                animal_id=historial.animal_id,
-                habitat_id=historial.animal.habitat_id,
-                is_completed=False,
-                
-                tarea_recurrente_id=None 
-            )
-            db.add(nueva_tarea)
-
+    #4 Crear objeto receta y tareas asociadas de forma atomica
     try:
+        db_receta = models_vet.RecetaMedica(
+            **receta_in.model_dump(),
+            historial_medico_id=historial_id
+        )
+        db.add(db_receta)
+        db.flush() 
+
+        #logica hibrida
+        if receta_in.generar_tarea_automatica:
+            
+            titulo_tarea = f"Tratamiento: {receta_in.producto_id} (Ver Receta) - {historial.animal.nombre_animal}"
+            
+            # CASO A tarea recurrente y cron
+            if receta_in.frecuencia_cron:
+                nueva_plantilla = TareaRecurrente(
+                    titulo_plantilla=titulo_tarea,
+                    descripcion_plantilla=f"Seguir instrucciones receta ID {db_receta.id_receta}",
+                    tipo_tarea_id=TipoTareaId.TRATAMIENTO_MEDICO,
+                    usuario_asignado_id=receta_in.usuario_asignado_id,
+                    frecuencia_cron=receta_in.frecuencia_cron,
+                    is_active=True,
+                    animal_id=historial.animal_id,
+                    habitat_id=historial.animal.habitat_id
+                )
+                db.add(nueva_plantilla)
+            
+            # CASO B tarea simple sin cron
+            else:
+                nueva_tarea = Tarea(
+                    titulo=f"Dosis Única: {titulo_tarea}",
+                    descripcion_tarea=receta_in.instrucciones_administracion or "Aplicar dosis unica",
+                    tipo_tarea_id=TipoTareaId.TRATAMIENTO_MEDICO,
+
+                    fecha_programada=date.today(),
+                    
+                    usuario_asignado_id=receta_in.usuario_asignado_id,
+                    animal_id=historial.animal_id,
+                    habitat_id=historial.animal.habitat_id,
+                    is_completed=False,
+                    
+                    tarea_recurrente_id=None 
+                )
+                db.add(nueva_tarea)
+
         db.commit()
         db.refresh(db_receta)
         return db_receta
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+    except IntegrityError as e:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Conflicto de integridad al procesar la receta")
     except Exception as e:
         db.rollback()
         print(f"Error: {e}")

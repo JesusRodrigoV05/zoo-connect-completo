@@ -57,16 +57,14 @@ class User(Base):
     #propeidades hibridas
     @hybrid_property
     def is_admin(self):
-
-        return self.role.name == UserRole.ADMINISTRADOR.value
+        return bool(self.role and self.role.name == UserRole.ADMINISTRADOR.value)
 
     @is_admin.expression
     def is_admin(cls):
-        # subconsulta que revisa el nombre del rol
         return (
-            select([Role.name])
+            select(Role.name)
             .where(Role.id == cls.role_id)
-            .as_scalar()
+            .scalar_subquery()
         ) == UserRole.ADMINISTRADOR.value
     
     #validacion

@@ -240,11 +240,18 @@ def get_favorite(db: Session, user_id: int, animal_id: int) -> Optional[AnimalFa
         AnimalFavorito.animal_id == animal_id
     ).first()
 
-def add_animal_to_favorites(db: Session, user_id: int, favorite_in: AnimalFavoritoCreate) -> AnimalFavorito:
+def add_animal_to_favorites(
+    db: Session,
+    user_id: int,
+    favorite_in: AnimalFavoritoCreate,
+    allow_private: bool = False,
+) -> AnimalFavorito:
 
     animal = get_animal(db, favorite_in.animal_id)
     if not animal:
         raise ValueError("El animal especificado no existe")
+    if not animal.es_publico and not allow_private:
+        raise PermissionError("No tiene permiso para agregar este animal privado a favoritos")
         
     if get_favorite(db, user_id, favorite_in.animal_id):
         raise ValueError("Este animal ya esta en tu lista de favoritos")
@@ -265,8 +272,8 @@ def remove_animal_from_favorites(db: Session, user_id: int, animal_id: int) -> b
         return True
     return False
 
-def list_user_favorites(db: Session, user_id: int) -> Query:
-    return (
+def list_user_favorites(db: Session, user_id: int, include_private: bool = False) -> Query:
+    query = (
         db.query(AnimalFavorito)
         .options(
             joinedload(AnimalFavorito.animal).joinedload(Animal.especie),
@@ -275,3 +282,6 @@ def list_user_favorites(db: Session, user_id: int) -> Query:
         )
         .filter(AnimalFavorito.usuario_id == user_id)
     )
+    if not include_private:
+        query = query.join(AnimalFavorito.animal).filter(Animal.es_publico == True)
+    return query

@@ -120,13 +120,6 @@ class RecetaMedica(Base):
     unidad_medida = relationship("UnidadMedida", back_populates="recetas_asociadas")
     usuario_asignado = relationship("User", back_populates="recetas_asignadas")
 
-    __table_args__ = (
-        CheckConstraint(
-            '(generar_tarea_automatica = FALSE) OR (frecuencia_cron IS NOT NULL)', 
-            name='chk_receta_cron_obligatorio'
-        ),
-    )
-
     @validates('dosis', 'duracion_dias')
     def validate_positive(self, key, value):
         if value is not None and value <= 0:

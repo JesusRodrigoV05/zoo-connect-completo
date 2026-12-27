@@ -12,12 +12,25 @@ from fastapi_pagination.ext.sqlalchemy import paginate
 
 router = APIRouter()
 
+STAFF_ROLES = {"administrador", "veterinario", "cuidador"}
+
+
+def _is_staff(user: User) -> bool:
+    role_name = str(getattr(getattr(user, "role", None), "name", "") or "").lower()
+    return role_name in STAFF_ROLES
+
+
 @router.post("/favorites/", response_model=AnimalFavoritoOut, status_code=status.HTTP_201_CREATED, tags=["Usuario - Favoritos"])
 def add_favorite(favorite_in: AnimalFavoritoCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user)):
     try:
         return crud_animal.add_animal_to_favorites(
-            db, user_id=current_user.id, favorite_in=favorite_in
+            db,
+            user_id=current_user.id,
+            favorite_in=favorite_in,
+            allow_private=_is_staff(current_user),
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
@@ -35,4 +48,8 @@ def remove_favorite(animal_id: int, db: Session = Depends(get_db), current_user:
 
 @router.get("/favorites/", response_model=Page[AnimalFavoritoOut], tags=["Usuario - Favoritos"])
 def list_my_favorites( db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user) ):
-    return paginate(crud_animal.list_user_favorites(db, user_id=current_user.id))
+    return paginate(
+        crud_animal.list_user_favorites(
+            db, user_id=current_user.id, include_private=_is_staff(current_user)
+        )
+    )

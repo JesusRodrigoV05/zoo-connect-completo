@@ -38,6 +38,15 @@ def revoke_refresh_token_by_jti(db: Session, jti: str) -> Optional[RefreshToken]
         db.refresh(token)
     return token
 
+def revoke_all_user_refresh_tokens(db: Session, user_id: int) -> int:
+    count = (
+        db.query(RefreshToken)
+        .filter(RefreshToken.user_id == user_id, RefreshToken.revoked == False)
+        .update({RefreshToken.revoked: True}, synchronize_session=False)
+    )
+    db.commit()
+    return count
+
 def is_refresh_token_valid(db: Session, jti: str) -> bool:
     token = (
         db.query(RefreshToken)
@@ -46,7 +55,10 @@ def is_refresh_token_valid(db: Session, jti: str) -> bool:
     )
     if not token:
         return False
-    return token.expires_at > datetime.now(timezone.utc)
+    expires_at = token.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    return expires_at > datetime.now(timezone.utc)
 
 #funciones reset token
 def create_password_reset_token(db: Session, user_id: int) -> str:
@@ -75,12 +87,15 @@ def get_user_by_reset_token(db: Session, token: str) -> User | None:
     if not db_token:
         return None 
         
-    if db_token.expires_at < datetime.now(timezone.utc):
+    expires_at = db_token.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
         db.delete(db_token) 
         db.commit()
         return None 
         
-    return db.query(User).get(db_token.user_id)
+    return db.get(User, db_token.user_id)
 
 def delete_reset_token(db: Session, token: str) -> None:
     db.query(PasswordResetToken).filter(PasswordResetToken.token == token).delete()
