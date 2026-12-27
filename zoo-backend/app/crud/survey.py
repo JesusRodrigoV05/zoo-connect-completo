@@ -225,7 +225,7 @@ def get_survey_stats(db: Session, encuesta_id: int):
         PreguntaEncuesta.texto_pregunta.label('pregunta_texto'),
         OpcionEncuesta.id_opcion.label('opcion_id'),
         OpcionEncuesta.texto_opcion.label('opcion_texto'),
-        func.count(RespuestaUsuario.id_respuesta).label('conteo_respuestas')
+        func.count(ParticipacionEncuesta.id_participacion).label('conteo_respuestas')
     ).outerjoin(
         OpcionEncuesta, PreguntaEncuesta.id_pregunta == OpcionEncuesta.pregunta_id
     ).outerjoin(

@@ -55,7 +55,7 @@ class EspecieUpdate(BaseModel):
     orden: Optional[str] = Field(None, max_length=100)
     familia: Optional[str] = Field(None, max_length=100)
     descripcion_especie: Optional[str] = None
-    is_active: bool
+    is_active: Optional[bool] = None
 
 class EspecieOut(EspecieBase):
     id_especie: int
@@ -79,7 +79,7 @@ class HabitatUpdate(BaseModel):
     tipo_habitat: Optional[str] = Field(None, max_length=80)
     descripcion_habitat: Optional[str] = None
     condiciones_climaticas: Optional[str] = Field(None, max_length=200)
-    is_active: bool
+    is_active: Optional[bool] = None
 
 class HabitatOut(HabitatBase):
     id_habitat: int

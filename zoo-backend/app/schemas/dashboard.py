@@ -16,5 +16,4 @@ class ChartDataPoint(BaseModel):
 
 class TasksSummaryOut(BaseModel):
     total_hoy: int
-    resumen: List[BaseModel]
     resumen: List[dict]

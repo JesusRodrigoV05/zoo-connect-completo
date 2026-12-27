@@ -104,6 +104,7 @@ def create_entrada_inventario(db: Session, entrada_in: EntradaInventarioCreate, 
         )
         db.add(db_entrada)
         lotes_a_actualizar = []
+        lotes_en_tx: dict[tuple, StockLote] = {}
         productos_a_actualizar = []
 
         #procesar las lineas
@@ -121,13 +122,18 @@ def create_entrada_inventario(db: Session, entrada_in: EntradaInventarioCreate, 
                     f"El Producto ID {detalle_in.producto_id} no existe o esta inactivo"
                 )
 
-            #Obtener o crear y bloquear el stockote
-            db_stock_lote = _get_or_create_stock_lote(
-                db,
-                producto_id=detalle_in.producto_id,
-                lote=detalle_in.lote,
-                fecha_caducidad=detalle_in.fecha_caducidad
-            )
+            #Obtener o crear y bloquear el stockote (reutilizando si ya se creo en esta transaccion)
+            lote_key = (detalle_in.producto_id, detalle_in.lote, detalle_in.fecha_caducidad)
+            db_stock_lote = lotes_en_tx.get(lote_key)
+            if db_stock_lote is None:
+                db_stock_lote = _get_or_create_stock_lote(
+                    db,
+                    producto_id=detalle_in.producto_id,
+                    lote=detalle_in.lote,
+                    fecha_caducidad=detalle_in.fecha_caducidad
+                )
+                lotes_en_tx[lote_key] = db_stock_lote
+                lotes_a_actualizar.append(db_stock_lote)
             
             #Crear detalleentrada
             db_detalle = DetalleEntrada(
@@ -143,7 +149,6 @@ def create_entrada_inventario(db: Session, entrada_in: EntradaInventarioCreate, 
             db_stock_lote.cantidad_disponible += detalle_in.cantidad_entrada
             db_producto.stock_actual += detalle_in.cantidad_entrada
             
-            lotes_a_actualizar.append(db_stock_lote)
             productos_a_actualizar.append(db_producto)
         
         db.add_all(lotes_a_actualizar)

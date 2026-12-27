@@ -63,19 +63,6 @@ class TareaBase(BaseModel):
     descripcion_tarea: Optional[str] = None
     fecha_programada: date
 
-class TareaOut(TareaBase):
-    model_config = ConfigDict(from_attributes=True)
-    
-    id_tarea: int
-    is_completed: bool
-    fecha_completada: Optional[datetime] = None
-    
-    tipo_tarea: TipoTareaOut
-    usuario_asignado: Optional[UserOut] = None
-    animal: Optional[AnimalOut] = None
-    habitat: Optional[HabitatOut] = None
-    tarea_recurrente_id: Optional[int] = None
-
 class TareaCreate(TareaBase):
     tipo_tarea_id: int
     usuario_asignado_id: Optional[int] = None

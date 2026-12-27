@@ -5,7 +5,7 @@ from datetime import datetime, date
 from typing import List, Optional
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from weasyprint import HTML, CSS
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func, text
 
 from app.models.tarea import Tarea
@@ -45,7 +45,16 @@ class ReportService:
     @classmethod
     def generate_diario_operativo(cls, db: Session, fecha: date, usuario_solicitante: User) -> bytes:
         
-        tareas = db.query(Tarea).filter(Tarea.fecha_programada == fecha).all()
+        tareas = (
+            db.query(Tarea)
+            .options(
+                joinedload(Tarea.usuario_asignado),
+                joinedload(Tarea.habitat),
+                joinedload(Tarea.animal),
+            )
+            .filter(Tarea.fecha_programada == fecha)
+            .all()
+        )
 
         total = len(tareas)
         completadas = sum(1 for t in tareas if t.is_completed)
@@ -127,16 +136,44 @@ class ReportService:
     @classmethod
     def generate_kardex(cls, db: Session, start_date: date, end_date: date, usuario_solicitante: User) -> bytes:
         
-        entradas = db.query(models_inv.EntradaInventario).filter(
-            func.date(models_inv.EntradaInventario.fecha_entrada) >= start_date,
-            func.date(models_inv.EntradaInventario.fecha_entrada) <= end_date
-        ).all()
+        entradas = (
+            db.query(models_inv.EntradaInventario)
+            .options(
+                joinedload(models_inv.EntradaInventario.usuario),
+                joinedload(models_inv.EntradaInventario.proveedor),
+                selectinload(models_inv.EntradaInventario.detalles).joinedload(
+                    models_inv.DetalleEntrada.producto
+                ),
+            )
+            .filter(
+                func.date(models_inv.EntradaInventario.fecha_entrada) >= start_date,
+                func.date(models_inv.EntradaInventario.fecha_entrada) <= end_date,
+            )
+            .all()
+        )
 
 
-        salidas = db.query(models_inv.Salida).filter(
-            func.date(models_inv.Salida.fecha_salida) >= start_date,
-            func.date(models_inv.Salida.fecha_salida) <= end_date
-        ).all()
+        salidas = (
+            db.query(models_inv.Salida)
+            .options(
+                joinedload(models_inv.Salida.usuario),
+                joinedload(models_inv.Salida.tipo_salida),
+                selectinload(models_inv.Salida.detalles).joinedload(
+                    models_inv.DetalleSalida.producto
+                ),
+                selectinload(models_inv.Salida.detalles).joinedload(
+                    models_inv.DetalleSalida.animal
+                ),
+                selectinload(models_inv.Salida.detalles).joinedload(
+                    models_inv.DetalleSalida.habitat
+                ),
+            )
+            .filter(
+                func.date(models_inv.Salida.fecha_salida) >= start_date,
+                func.date(models_inv.Salida.fecha_salida) <= end_date,
+            )
+            .all()
+        )
 
         movimientos = []
 

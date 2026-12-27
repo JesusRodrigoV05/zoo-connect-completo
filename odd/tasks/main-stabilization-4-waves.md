@@ -21,8 +21,8 @@
 - [x] T6 | S2 | inline | SSR BFF (server.ts) & Vercel fallback (api/index.js) hardening + tests | done (8f00683; vitest 40/40, ng build ok)
 - [x] T7 | S3 | inline | Backend HIGH security, RBAC/IDOR, slowapi, WeasyPrint, tareas & SQLAlchemy 2.0 | done (79d8f31; pytest 44/44)
 - [x] T8 | S3 | inline | Frontend HIGH broken URLs/404s, ejecucion-tarea store, forms, 2FA & SSR globals | done (70d2256; pytest 44/44, vitest 46/46, ng build ok)
-- [ ] T9 | S4 | inline | Backend MEDIUM/LOW survey stats, Kardex --, N+1, StockLote & schema hygiene | in_progress
-- [x] T10 | S4 | inline | Frontend MEDIUM/LOW RxJS catchError, stores, title strategy & cleanup | done (commit pending; vitest ok, ng build ok)
+- [x] T9 | S4 | inline | Backend MEDIUM/LOW survey stats, Kardex --, N+1, StockLote & schema hygiene | done (commit pending; pytest 50/50)
+- [x] T10 | S4 | inline | Frontend MEDIUM/LOW RxJS catchError, stores, title strategy & cleanup | done (59a4c75; vitest 51/51, ng build ok)
 
 ## Log
 

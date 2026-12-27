@@ -1,3 +1,4 @@
+import html
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig, MessageType
 from pydantic import EmailStr
 from typing import List
@@ -21,6 +22,7 @@ fm = FastMail(conf)
 async def send_password_reset_email(email_to: EmailStr, token: str, username: str):
 
     reset_url = f"{settings.FRONTEND_RESET_PASSWORD_URL}?token={token}"
+    safe_username = html.escape(username)
 
     #cuerpo correo
     html_template = f"""
@@ -35,7 +37,7 @@ async def send_password_reset_email(email_to: EmailStr, token: str, username: st
     </head>
     <body>
         <div class="container">
-            <h3>Hola, {username}</h3>
+            <h3>Hola, {safe_username}</h3>
             <p>Recibimos una solicitud para restablecer tu contraseña en ZooConnect.</p>
             <p>Si no hiciste esta solicitud, puedes ignorar este correo de forma segura.</p>
             <p>
@@ -44,7 +46,7 @@ async def send_password_reset_email(email_to: EmailStr, token: str, username: st
             </p>
             <p>
                 <a href="{reset_url}" class="button">Restablecer Contraseña</a>
-            </sppan>
+            </p>
             <p style="margin-top: 30px; font-size: 0.9em; color: #555;">
                 Si el botón no funciona, copia y pega esta URL en tu navegador:
                 <br>

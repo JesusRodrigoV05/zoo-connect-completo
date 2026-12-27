@@ -126,7 +126,10 @@ def list_user_participaciones(db: Session = Depends(get_db), current_user: User 
 
 @router.get("/surveys/{encuesta_id}/stats", tags=["Encuestas"])
 def get_survey_stats(encuesta_id: int, db: Session = Depends(get_db)):
-    return crud_survey.get_survey_stats(db, encuesta_id)
+    stats = crud_survey.get_survey_stats(db, encuesta_id)
+    if stats is None:
+        raise HTTPException(status_code=404, detail="Encuesta no encontrada")
+    return stats
 
 
 #@router.get("/participacionslist/", response_model=List[ParticipacionOut], tags=["Participaciones"])
