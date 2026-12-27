@@ -20,6 +20,7 @@ import { PasswordHistoryComponent } from "../password-history/password-history";
 import { Auth } from "@features/auth/services/auth";
 import { ShowToast } from "@app/shared/services";
 import { ChangePasswordCard } from "../change-password-card/change-password-card";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 @Component({
   selector: "seguridad-ajustes",
@@ -107,19 +108,10 @@ export default class SeguridadAjustes {
         this.updatingPhone.set(false);
         this.toast.showSuccess("Código enviado", response.message);
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.updatingPhone.set(false);
-        this.toast.showError("Error", this.getErrorDetail(error));
+        this.toast.showError("Error", extractHttpErrorMessage(error));
       },
     });
-  }
-
-  private getErrorDetail(error: any): string {
-    const detail = error?.error?.detail;
-    if (Array.isArray(detail)) {
-      return detail[0]?.msg || "Revisa los datos e intenta nuevamente.";
-    }
-    if (typeof detail === "string") return detail;
-    return error?.message || "Revisa los datos e intenta nuevamente.";
   }
 }

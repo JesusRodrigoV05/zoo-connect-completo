@@ -31,6 +31,7 @@ import {
   isPasswordStrong,
 } from "@app/shared/utils/password-strength";
 import { PasswordStrengthMeter } from "@app/shared/components/password-strength-meter/password-strength-meter";
+import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
 
 @Component({
   selector: "zoo-change-password-card",
@@ -130,11 +131,11 @@ export class ChangePasswordCard implements OnInit {
           "Revisa el SMS enviado a tu celular registrado.",
         );
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.requestingCode.set(false);
         this.toast.showError(
           "No se pudo enviar el codigo",
-          this.getErrorDetail(error),
+          extractHttpErrorMessage(error),
         );
       },
     });
@@ -169,18 +170,18 @@ export class ChangePasswordCard implements OnInit {
             this.passwordChanged.emit();
             this.submittingPassword.set(false);
           },
-          error: (error) => {
+          error: (error: unknown) => {
             this.toast.showError(
               "No se pudo cambiar la contrasena",
-              this.getErrorDetail(error),
+              extractHttpErrorMessage(error),
             );
             this.submittingPassword.set(false);
           },
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.toast.showError(
         "Conexion segura no disponible",
-        error?.message || "Intenta nuevamente.",
+        extractHttpErrorMessage(error, "Intenta nuevamente."),
       );
       this.submittingPassword.set(false);
     }
@@ -292,14 +293,5 @@ export class ChangePasswordCard implements OnInit {
       clearInterval(this.cooldownTimer);
       this.cooldownTimer = undefined;
     }
-  }
-
-  private getErrorDetail(error: any): string {
-    const detail = error?.error?.detail;
-    if (Array.isArray(detail)) {
-      return detail[0]?.msg || "Revisa los datos e intenta nuevamente.";
-    }
-    if (typeof detail === "string") return detail;
-    return error?.message || "Revisa los datos e intenta nuevamente.";
   }
 }
