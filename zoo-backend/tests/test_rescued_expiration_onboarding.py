@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
@@ -10,12 +10,22 @@ from app.api.v1 import onboarding
 from app.core.dependencies import get_db
 from app.core.scheduler_jobs import limpiar_usuarios_no_verificados
 from app.db.base import Base
+from app.models.audit_log import AuditLog
+from app.models.password_reset_token import PasswordResetToken
+from app.models.refresh_token import RefreshToken
 from app.models.role import Role
 from app.models.user import User
 
 
 def _make_session():
     engine = create_engine("sqlite:///:memory:")
+
+    @event.listens_for(engine, "connect")
+    def _enable_sqlite_fks(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     Base.metadata.create_all(bind=engine)
     return sessionmaker(autocommit=False, autoflush=False, bind=engine)()
 
@@ -141,6 +151,31 @@ def test_limpiar_usuarios_no_verificados_only_removes_expired_unverified():
     db.add_all(users)
     db.commit()
 
+    db.add(
+        AuditLog(
+            event="login_fallido",
+            log_type="security",
+            action="auth.login",
+            user_id="uno.visitante.expotp",
+            attempted_email="expired-otp@example.com",
+        )
+    )
+    db.add(
+        RefreshToken(
+            user_id="uno.visitante.expotp",
+            jti="expired-user-jti",
+            expires_at=now + timedelta(days=1),
+        )
+    )
+    db.add(
+        PasswordResetToken(
+            user_id="uno.visitante.expotp",
+            token="expired-user-reset-token",
+            expires_at=now + timedelta(hours=1),
+        )
+    )
+    db.commit()
+
     deleted = limpiar_usuarios_no_verificados(db=db)
     remaining_ids = {u.id for u in db.query(User).all()}
 
@@ -151,3 +186,7 @@ def test_limpiar_usuarios_no_verificados_only_removes_expired_unverified():
         "cinco.visitante.phver",
         "seis.visitante.emver",
     }
+    audit_row = db.query(AuditLog).one()
+    assert audit_row.user_id is None
+    assert db.query(RefreshToken).count() == 0
+    assert db.query(PasswordResetToken).count() == 0

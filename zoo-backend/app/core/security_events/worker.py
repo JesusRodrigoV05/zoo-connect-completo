@@ -278,15 +278,25 @@ def _flush_due_buckets() -> None:
         _persist(bucket["event"], bucket["count"])
 
 
+def _format_attempted_email(raw_email: str | None, count: int) -> str | None:
+    max_len = 200
+    if count > 1:
+        suffix = f" (x{count})"
+        if raw_email:
+            email_str = str(raw_email)
+            budget = max(0, max_len - len(suffix))
+            return f"{email_str[:budget]}{suffix}"
+        return f"aggregated:{count}"[:max_len]
+    if raw_email is None:
+        return None
+    return str(raw_email)[:max_len]
+
+
 def _persist(event: SecurityLogEvent, count: int = 1) -> bool:
     metadata = dict(event.metadata or {})
-    attempted_email = metadata.get("attempted_email")
+    attempted_email = _format_attempted_email(metadata.get("attempted_email"), count)
     if count > 1:
         metadata["dedup_count"] = count
-        if attempted_email:
-            attempted_email = f"{attempted_email} (x{count})"
-        else:
-            attempted_email = f"aggregated:{count}"
 
     detail_payload = {
         "severity": event.severity,
@@ -309,6 +319,7 @@ def _persist(event: SecurityLogEvent, count: int = 1) -> bool:
                 user_id=event.user_id,
                 attempted_email=attempted_email,
                 ip_address=event.ip,
+                raise_on_error=True,
             )
             return True
         except Exception as exc:

@@ -41,6 +41,7 @@ def create_audit_log(
     user_id: Optional[str] = None,
     attempted_email: Optional[str] = None,
     ip_address: Optional[str] = None,
+    raise_on_error: bool = False,
 ) -> None:
     db: Session = SessionLocal()
     
@@ -70,6 +71,8 @@ def create_audit_log(
     except Exception as e:
         logger.exception("Error en background task (create_audit_log)")
         db.rollback()
+        if raise_on_error:
+            raise
     finally:
         db.close()
 

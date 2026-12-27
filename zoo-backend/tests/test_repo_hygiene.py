@@ -5,20 +5,20 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 FORBIDDEN_PATTERN = re.compile(
-    r"(^|/)\.venv/|(^|/)venv/|(^|/)node_modules/|(^|/)temp_keys/|\.(pem|key)$|(^|/)\.env($|\.)"
+    r"(^|/)\.venv/|(^|/)venv/|(^|/)node_modules/|(^|/)temp_keys/|\.(pem|key)$|(^|/)\.env($|\.)",
+    re.IGNORECASE,
 )
-ALLOWED_PATTERN = re.compile(r"(^|/)\.env\.example$")
+ALLOWED_PATTERN = re.compile(r"(^|/)\.env\.example$", re.IGNORECASE)
 
 
 def _tracked_files() -> list[str]:
     result = subprocess.run(
-        ["git", "ls-files"],
+        ["git", "-c", "core.quotepath=false", "ls-files", "-z"],
         cwd=REPO_ROOT,
         capture_output=True,
-        text=True,
         check=True,
     )
-    return [line for line in result.stdout.splitlines() if line]
+    return [entry.decode("utf-8", errors="surrogateescape") for entry in result.stdout.split(b"\0") if entry]
 
 
 def test_no_forbidden_files_tracked():

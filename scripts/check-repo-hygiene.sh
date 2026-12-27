@@ -4,33 +4,33 @@ set -euo pipefail
 FORBIDDEN_REGEX='(^|/)\.venv/|(^|/)venv/|(^|/)node_modules/|(^|/)temp_keys/|\.(pem|key)$|(^|/)\.env($|\.)'
 ALLOWED_REGEX='(^|/)\.env\.example$'
 
-check_list() {
+check_null_stream() {
   local label="$1"
-  local files="$2"
-  local bad
+  local found=0
+  local path
 
-  if [[ -z "${files}" ]]; then
-    return 0
-  fi
+  while IFS= read -r -d '' path; do
+    if [[ -z "${path}" ]]; then
+      continue
+    fi
+    if printf '%s' "${path}" | grep -iqE "${FORBIDDEN_REGEX}" && ! printf '%s' "${path}" | grep -iqE "${ALLOWED_REGEX}"; then
+      if [[ "${found}" -eq 0 ]]; then
+        echo "ERROR: Forbidden files detected in ${label}:" >&2
+        found=1
+      fi
+      printf '  - %s\n' "${path}" >&2
+    fi
+  done
 
-  bad="$(printf '%s\n' "${files}" | grep -E "${FORBIDDEN_REGEX}" | grep -vE "${ALLOWED_REGEX}" || true)"
-  if [[ -n "${bad}" ]]; then
-    echo "ERROR: Forbidden files detected in ${label}:" >&2
-    printf '  - %s\n' ${bad} >&2
-    return 1
-  fi
-  return 0
+  return "${found}"
 }
 
 repo_root="$(git rev-parse --show-toplevel)"
 cd "${repo_root}"
 
 status=0
-tracked_files="$(git ls-files)"
-staged_files="$(git diff --cached --name-only --diff-filter=ACM)"
-
-check_list "tracked files (git ls-files)" "${tracked_files}" || status=1
-check_list "staged files (git diff --cached)" "${staged_files}" || status=1
+check_null_stream "tracked files (git ls-files)" < <(git -c core.quotepath=false ls-files -z) || status=1
+check_null_stream "staged files (git diff --cached)" < <(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR -z) || status=1
 
 if [[ "${status}" -ne 0 ]]; then
   echo "Commit/check blocked by repository hygiene guard (scripts/check-repo-hygiene.sh)." >&2

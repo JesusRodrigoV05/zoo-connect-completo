@@ -305,3 +305,51 @@ def test_report_service_pure_python_pdf_fallback(monkeypatch):
     assert b"xref\n" in pdf_bytes
     assert pdf_bytes.endswith(b"%%EOF\n")
     assert b"Diario Operativo" in pdf_bytes
+
+
+def test_worker_retries_and_dlq_with_real_create_audit_log_failure(monkeypatch):
+    fake_redis = DummyRedis()
+    monkeypatch.setattr(worker, "_get_redis_client", lambda: fake_redis)
+    monkeypatch.setattr(worker.time, "sleep", lambda _: None)
+    monkeypatch.setattr(worker.crud_audit, "lookup_ip", lambda ip: None)
+
+    state = {"commits": 0, "rollbacks": 0}
+
+    class FailingSession:
+        def add(self, obj):
+            pass
+
+        def commit(self):
+            state["commits"] += 1
+            raise RuntimeError("db commit failed")
+
+        def rollback(self):
+            state["rollbacks"] += 1
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(worker.crud_audit, "SessionLocal", FailingSession)
+
+    long_email = ("a" * 210) + "@example.com"
+    event = SecurityLogEvent(
+        event_type=SecurityEventType.PERMISSION_CHANGED,
+        severity="CRITICAL",
+        user_id="ana.admin.lopez",
+        module="permissions",
+        action="update_user_permissions",
+        status="success",
+        metadata={"attempted_email": long_email},
+    )
+
+    worker.reset_metrics()
+    assert worker._persist(event, count=3) is True
+    assert state["commits"] == worker.MAX_PERSIST_RETRIES
+    assert state["rollbacks"] == worker.MAX_PERSIST_RETRIES
+    assert fake_redis.llen(worker.DLQ_KEY) == 1
+    dlq_payload = json.loads(fake_redis.lrange(worker.DLQ_KEY, 0, 0)[0])
+    assert len(dlq_payload["attempted_email"]) == 200
+    assert dlq_payload["attempted_email"].endswith(" (x3)")
+    assert worker.get_metrics()["persist_failures"] == worker.MAX_PERSIST_RETRIES
+    assert worker.get_metrics()["dlq_count"] == 1
+

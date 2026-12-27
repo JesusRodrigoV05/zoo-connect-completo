@@ -7,6 +7,9 @@ from croniter import croniter
 logger = logging.getLogger(__name__)
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.models.audit_log import AuditLog
+from app.models.password_reset_token import PasswordResetToken
+from app.models.refresh_token import RefreshToken
 from app.models.tarea import TareaRecurrente, Tarea
 from app.models.user import User
 
@@ -111,10 +114,20 @@ def limpiar_usuarios_no_verificados(db: Session | None = None) -> int:
         )
 
         eliminados = len(usuarios_expirados)
-        for usuario in usuarios_expirados:
-            db.delete(usuario)
-
         if eliminados:
+            user_ids = [usuario.id for usuario in usuarios_expirados]
+            db.query(AuditLog).filter(AuditLog.user_id.in_(user_ids)).update(
+                {AuditLog.user_id: None},
+                synchronize_session=False,
+            )
+            db.query(RefreshToken).filter(RefreshToken.user_id.in_(user_ids)).delete(
+                synchronize_session=False
+            )
+            db.query(PasswordResetToken).filter(
+                PasswordResetToken.user_id.in_(user_ids)
+            ).delete(synchronize_session=False)
+            for usuario in usuarios_expirados:
+                db.delete(usuario)
             db.commit()
 
         logger.info("Job 'limpiar_usuarios_no_verificados' completado. Eliminados: %s", eliminados)
