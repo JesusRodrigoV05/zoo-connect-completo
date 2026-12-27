@@ -360,3 +360,42 @@ def test_report_service_enables_jinja2_autoescape():
     assert report_service.env.autoescape("inventario/kardex.html") is True
 
 
+def test_rsa_manager_import_does_not_create_repo_temp_keys():
+    import importlib
+    from pathlib import Path
+    from app.core import rsa_manager
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    repo_temp_keys = backend_dir / "temp_keys"
+    importlib.reload(rsa_manager)
+    assert not repo_temp_keys.exists()
+
+
+def test_rsa_manager_lazy_generation_roundtrip_and_reload(tmp_path, monkeypatch):
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from app.core.rsa_manager import RSAManager
+
+    keys_dir = tmp_path / "rsa_keys"
+    monkeypatch.setenv("RSA_KEYS_DIR", str(keys_dir))
+    RSAManager._current_keys.clear()
+    assert not keys_dir.exists()
+
+    _, public_key_pem = RSAManager.get_keys()
+    assert keys_dir.is_dir()
+
+    public_key = serialization.load_pem_public_key(public_key_pem.encode())
+    secret = "ClaveSegura123!"
+    encrypted_b64 = base64.b64encode(
+        public_key.encrypt(secret.encode(), padding.PKCS1v15())
+    ).decode()
+
+    assert RSAManager.decrypt_password(encrypted_b64) == secret
+
+    # Clear in-memory cache and confirm reload from persisted files decrypts identically
+    RSAManager._current_keys.clear()
+    assert RSAManager.decrypt_password(encrypted_b64) == secret
+
+
+
