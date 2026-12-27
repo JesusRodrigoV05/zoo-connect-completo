@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     REDIS_DB: int = 0
     # automatizacion tareas
     TIMEZONE: str = "America/La_Paz"
+    # security event pipeline
+    SECURITY_EVENT_DLQ_KEY: str = "security:dlq"
+    SECURITY_EVENT_QUEUE_MAXSIZE: int = 1000
 
     @property
     def redis_connection_url(self) -> str:

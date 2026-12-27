@@ -9,6 +9,7 @@ import logging
 from fastapi_pagination import add_pagination
 from app.core.config import settings
 from app.core.request_context import current_client_ip, resolve_client_ip
+from app.core.security_events.middleware import SecurityRequestContextMiddleware
 from app.scripts.create_admin import create_default_admin
 from app.scripts.seeds import init_db
 from app.core.scheduler import scheduler, setup_scheduler
@@ -88,6 +89,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allow_headers=["*"],
 )
+app.add_middleware(SecurityRequestContextMiddleware)
 
 SENSITIVE_PREFIXES = (
     "/zooconnect/auth",

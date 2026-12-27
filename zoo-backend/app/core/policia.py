@@ -142,6 +142,26 @@ def lock_account(user_id: str) -> None:
             db.add(user)
             db.commit()
             logger.info("Cuenta del usuario %s bloqueada exitosamente hasta %s", user.id, lock_until_time)
+            try:
+                from app.core.security_events import (
+                    SecurityEventType,
+                    SecurityLogEvent,
+                    publish_security_event,
+                )
+
+                publish_security_event(
+                    SecurityLogEvent(
+                        event_type=SecurityEventType.ACCOUNT_LOCKED,
+                        severity="CRITICAL",
+                        user_id=user.id,
+                        module="auth",
+                        action="lock_account",
+                        status="locked",
+                        metadata={"attempted_email": user.email},
+                    )
+                )
+            except Exception:
+                logger.debug("No se pudo publicar evento ACCOUNT_LOCKED para %s", user.id)
     except Exception as e:
         logger.exception("Error en background task (lock_account) para %s", user_id)
         db.rollback()

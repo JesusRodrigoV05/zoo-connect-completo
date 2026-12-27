@@ -1,11 +1,15 @@
 from typing import List, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_active_user, require_permission
-from app.core.enums import AuditEvent, AuditLogType, PermissionCode
-from app.crud import audit as crud_audit
+from app.core.enums import PermissionCode
+from app.core.security_events import (
+    SecurityEventType,
+    SecurityLogEvent,
+    publish_security_event,
+)
 from app.crud import permission as crud_permission
 from app.db.session import get_db
 from app.models.user import User
@@ -95,6 +99,8 @@ def get_user_permissions(user_id: str, db: Session = Depends(get_db)):
 @router.put("/users/{user_id}", response_model=UserPermissionMatrixItem)
 def update_user_permissions(
     user_id: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
     payload: List[UserPermissionToggle] = Body(default_factory=list),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
@@ -105,13 +111,22 @@ def update_user_permissions(
         permissions_payload=[item.model_dump() for item in payload],
     )
 
-    crud_audit.create_audit_log(
-        event=AuditEvent.PERMISSION_UPDATE,
-        log_type=AuditLogType.SECURITY,
-        action="Actualizar permisos de usuario",
-        detail=f"Se actualizaron permisos específicos del usuario {updated_user.email}",
-        user_id=current_user.id,
-        attempted_email=updated_user.email,
+    publish_security_event(
+        SecurityLogEvent(
+            event_type=SecurityEventType.PERMISSION_CHANGED,
+            severity="CRITICAL",
+            user_id=current_user.id,
+            module="permissions",
+            action="update_user_permissions",
+            status="success",
+            metadata={
+                "target_user_id": updated_user.id,
+                "attempted_email": updated_user.email,
+                "permissions_count": len(payload),
+            },
+        ),
+        background_tasks=background_tasks,
+        request=request,
     )
 
     return _build_user_item(db, updated_user)

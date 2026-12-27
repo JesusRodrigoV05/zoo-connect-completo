@@ -6,9 +6,11 @@ from typing import List, Optional
 from jinja2 import Environment, FileSystemLoader
 try:
     from weasyprint import HTML, CSS
+    WEASYPRINT_AVAILABLE = True
 except Exception:
     HTML = None
     CSS = None
+    WEASYPRINT_AVAILABLE = False
 
 from sqlalchemy.orm import Session
 from sqlalchemy import func, text
@@ -27,6 +29,172 @@ CSS_DIR = BASE_DIR / "templates" / "css"
 
 env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)))
 
+
+def _safe_text(value) -> str:
+    if value is None:
+        return ""
+    return str(value)
+
+
+def _escape_pdf_text(text: str) -> str:
+    latin = text.encode("latin-1", errors="replace").decode("latin-1")
+    return latin.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _build_fallback_pdf(
+    title: str,
+    sections: list[tuple[str, str]],
+    tables: list[tuple[str, list[list[str]]]] | None = None,
+) -> bytes:
+    lines: list[str] = [title, ""]
+    for heading, body in sections:
+        lines.append(heading)
+        lines.append(_safe_text(body))
+        lines.append("")
+
+    for table_title, table_data in tables or []:
+        lines.append(table_title)
+        for row in table_data:
+            lines.append(" | ".join(_safe_text(cell) for cell in row))
+        lines.append("")
+
+    # Build a minimal valid PDF-1.4 document using Helvetica with zero external dependencies.
+    content_cmds = ["BT", "/F1 10 Tf", "50 750 Td", "14 TL"]
+    for idx, line in enumerate(lines[:50]):
+        escaped = _escape_pdf_text(line[:110])
+        if idx == 0:
+            content_cmds.append(f"({escaped}) Tj")
+        else:
+            content_cmds.append(f"T* ({escaped}) Tj")
+    content_cmds.append("ET")
+    stream_bytes = "\n".join(content_cmds).encode("latin-1")
+
+    objects = [
+        b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        (
+            b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"
+        ),
+        b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+        (
+            f"5 0 obj\n<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
+            + stream_bytes
+            + b"\nendstream\nendobj\n"
+        ),
+    ]
+
+    output = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(len(output))
+        output.extend(obj)
+
+    xref_offset = len(output)
+    output.extend(f"xref\n0 {len(offsets)}\n".encode("ascii"))
+    output.extend(b"0000000000 65535 f \n")
+    for offset in offsets[1:]:
+        output.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+
+    output.extend(
+        (
+            f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\n"
+            f"startxref\n{xref_offset}\n%%EOF\n"
+        ).encode("ascii")
+    )
+    return bytes(output)
+
+
+def _build_diario_fallback_pdf(context: dict) -> bytes:
+    tareas_data = context.get("tareas", [])
+    table_data = [["Hora", "Descripcion", "Zona", "Asignado a", "Estado"]]
+    for tarea in tareas_data:
+        table_data.append([
+            _safe_text(tarea.get("hora")),
+            _safe_text(tarea.get("descripcion")),
+            _safe_text(tarea.get("zona")),
+            _safe_text(tarea.get("asignado_a")),
+            _safe_text(tarea.get("estado")),
+        ])
+
+    sections = [
+        ("Usuario generador", _safe_text(context.get("usuario_generador"))),
+        (
+            "Resumen",
+            "Tareas totales: " + _safe_text(context.get("tareas_total"))
+            + " | Completadas: " + _safe_text(context.get("tareas_completadas"))
+            + " | Pendientes: " + _safe_text(context.get("tareas_pendientes")),
+        ),
+        (
+            "Alertas",
+            "Tareas sin asignar o vencidas: " + _safe_text(len(context.get("alertas_tareas", []))),
+        ),
+    ]
+    return _build_fallback_pdf("Diario Operativo", sections, [("Tareas", table_data)])
+
+
+def _build_ficha_fallback_pdf(context: dict) -> bytes:
+    historial = context.get("historial", {})
+    animal = context.get("animal", {})
+    recetas = context.get("recetas", [])
+
+    table_data = [["Producto", "Dosis", "Unidad", "Frecuencia", "Duracion"]]
+    for receta in recetas:
+        table_data.append([
+            _safe_text(receta.get("producto")),
+            _safe_text(receta.get("dosis")),
+            _safe_text(receta.get("unidad")),
+            _safe_text(receta.get("frecuencia")),
+            _safe_text(receta.get("duracion")),
+        ])
+
+    sections = [
+        ("Usuario generador", _safe_text(context.get("usuario_generador"))),
+        (
+            "Informacion de la atencion",
+            "Fecha: " + _safe_text(historial.get("fecha"))
+            + " | Veterinario: " + _safe_text(historial.get("veterinario")),
+        ),
+        (
+            "Animal",
+            "Nombre: " + _safe_text(animal.get("nombre"))
+            + " | Especie: " + _safe_text(animal.get("especie"))
+            + " | Sexo: " + _safe_text(animal.get("sexo"))
+            + " | Edad: " + _safe_text(animal.get("edad")),
+        ),
+        (
+            "Diagnostico",
+            "Presuntivo: " + _safe_text(historial.get("diagnostico_presuntivo"))
+            + " | Definitivo: " + _safe_text(historial.get("diagnostico_definitivo")),
+        ),
+    ]
+    return _build_fallback_pdf("Ficha Clinica", sections, [("Recetas", table_data)])
+
+
+def _build_kardex_fallback_pdf(context: dict) -> bytes:
+    movimientos = context.get("movimientos", [])
+    table_data = [["Fecha", "Tipo", "Producto", "Cantidad", "Usuario", "Detalle"]]
+    for movimiento in movimientos:
+        table_data.append([
+            _safe_text(movimiento.get("fecha")),
+            _safe_text(movimiento.get("tipo")),
+            _safe_text(movimiento.get("producto")),
+            _safe_text(movimiento.get("cantidad")),
+            _safe_text(movimiento.get("usuario")),
+            _safe_text(movimiento.get("detalle")),
+        ])
+
+    sections = [
+        ("Usuario generador", _safe_text(context.get("usuario_generador"))),
+        (
+            "Rango de fechas",
+            "Desde: " + _safe_text(context.get("fecha_inicio"))
+            + " | Hasta: " + _safe_text(context.get("fecha_fin")),
+        ),
+    ]
+    return _build_fallback_pdf("Kardex de Inventario", sections, [("Movimientos", table_data)])
+
+
 class ReportService:
 
     @staticmethod
@@ -36,15 +204,19 @@ class ReportService:
         context["fecha_generacion"] = datetime.now().strftime("%d/%m/%Y %H:%M")
         context["empresa"] = "ZooConnect"
 
-        template = env.get_template(template_name)
-        html_string = template.render(context)
+        if WEASYPRINT_AVAILABLE and HTML is not None:
+            template = env.get_template(template_name)
+            html_string = template.render(context)
+            return HTML(string=html_string, base_url=str(BASE_DIR)).write_pdf()
 
-        if HTML is None:
-            return b"PDF Generation failed: WeasyPrint system dependencies (libgobject-2.0-0) missing."
+        if template_name == "operativo/diario.html":
+            return _build_diario_fallback_pdf(context)
+        if template_name == "veterinaria/ficha_clinica.html":
+            return _build_ficha_fallback_pdf(context)
+        if template_name == "inventario/kardex.html":
+            return _build_kardex_fallback_pdf(context)
 
-        pdf_bytes = HTML(string=html_string, base_url=str(BASE_DIR)).write_pdf()
-        
-        return pdf_bytes
+        raise RuntimeError(f"No hay un motor PDF disponible para renderizar {template_name}")
 
 
     @classmethod

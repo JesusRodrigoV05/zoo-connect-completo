@@ -1,7 +1,7 @@
 import logging
 from typing import List, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query, Request
 
 logger = logging.getLogger(__name__)
 from fastapi_pagination import Page, Params
@@ -11,6 +11,11 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_active_user, require_permission
 from app.core.enums import AuditLogType, PermissionCode
+from app.core.security_events import (
+    SecurityEventType,
+    SecurityLogEvent,
+    publish_security_event,
+)
 from app.crud import audit as crud_audit
 from app.crud import permission as crud_permission
 from app.crud import role as crud_role
@@ -167,6 +172,8 @@ def get_role_permissions(
 @router.put("/{role_id}/permissions", response_model=RoleDetail)
 def update_role_permissions(
     role_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
     payload: List[RolePermissionToggle] = Body(default_factory=list),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
@@ -177,13 +184,22 @@ def update_role_permissions(
         permissions_payload=[item.model_dump() for item in payload],
     )
 
-    _safe_create_audit_log(
-        event="role_permissions_updated",
-        log_type=AuditLogType.SECURITY,
-        action="Actualizar permisos de rol",
-        detail=f"Se actualizaron los permisos del rol {role.name}",
-        user_id=current_user.id,
-        attempted_email=role.name,
+    publish_security_event(
+        SecurityLogEvent(
+            event_type=SecurityEventType.ROLE_CHANGED,
+            severity="CRITICAL",
+            user_id=current_user.id,
+            module="roles",
+            action="update_role_permissions",
+            status="success",
+            metadata={
+                "role_name": role.name,
+                "attempted_email": role.name,
+                "permissions_count": len(payload),
+            },
+        ),
+        background_tasks=background_tasks,
+        request=request,
     )
 
     return _build_role_detail(db, role)
