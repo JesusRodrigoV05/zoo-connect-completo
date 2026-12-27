@@ -8,6 +8,47 @@ export interface PasswordRules {
   noSequence: boolean;
 }
 
+export interface PasswordStrengthResult {
+  rules: PasswordRules;
+  percent: number;
+  label: string;
+  class: string;
+}
+
+export interface PasswordTip {
+  title: string;
+  example: string;
+  result: string;
+  description: string;
+}
+
+export const PASSWORD_TIPS: readonly PasswordTip[] = [
+  {
+    title: "Usa una cancion favorita",
+    example: "Que triste es mi ausencia",
+    result: "QmEma#24",
+    description: "Toma la primera letra de cada palabra + el ano",
+  },
+  {
+    title: "Usa una fecha especial",
+    example: "18 de junio - Cumpleanos",
+    result: "18dJ#1806",
+    description: "Combina numeros con la inicial del mes",
+  },
+  {
+    title: "Usa un dicho popular",
+    example: "Al que madruga Dios le ayuda",
+    result: "aQmDlA#18",
+    description: "Iniciales en minusculas + caracter especial + ano",
+  },
+  {
+    title: "Usa una frase personal",
+    example: "Mi gato feliz salta alto",
+    result: "MgFsAl#23",
+    description: "Iniciales de tus palabras favoritas",
+  },
+];
+
 export function hasSequentialChars(s: string, seqLen = 4): boolean {
   const t = s.toLowerCase();
   for (let i = 0; i <= t.length - seqLen; i++) {
@@ -22,12 +63,7 @@ export function hasSequentialChars(s: string, seqLen = 4): boolean {
   return false;
 }
 
-export function evaluatePasswordStrength(p: string): {
-  rules: PasswordRules;
-  percent: number;
-  label: string;
-  class: string;
-} {
+export function evaluatePasswordStrength(p: string): PasswordStrengthResult {
   const v = p || '';
   const rules: PasswordRules = {
     length: v.length >= 12,
