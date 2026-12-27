@@ -48,7 +48,9 @@ def get_optional_current_user(request: Request, db: Session = Depends(get_db)) -
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
         return None
-    token = auth_header.replace("Bearer ", "")
+    token = auth_header.removeprefix("Bearer ").strip()
+    if not token:
+        return None
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         if payload.get("type") != "access":
@@ -63,6 +65,9 @@ def get_optional_current_user(request: Request, db: Session = Depends(get_db)) -
     if not user or not user.is_active:
         return None
     return user
+
+
+get_current_active_user_optional = get_optional_current_user
 
 
 def require_permission(*required_permissions: PermissionCode):

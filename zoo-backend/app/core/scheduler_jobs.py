@@ -1,11 +1,14 @@
 import logging
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from croniter import croniter
 
 logger = logging.getLogger(__name__)
+from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models.tarea import TareaRecurrente, Tarea
+from app.models.user import User
 
 def generar_tareas_diarias():
 
@@ -74,3 +77,52 @@ def generar_tareas_diarias():
     
     finally:
         db.close()
+
+
+def limpiar_usuarios_no_verificados(db: Session | None = None) -> int:
+    owns_session = db is None
+    if db is None:
+        db = SessionLocal()
+
+    now_utc = datetime.now(timezone.utc)
+    retention_minutes = max(getattr(settings, "SMS_OTP_EXPIRE_MINUTES", 10), 30)
+    cutoff_utc = now_utc - timedelta(minutes=retention_minutes)
+
+    logger.info("[%s] Iniciando job: 'limpiar_usuarios_no_verificados'...", now_utc)
+
+    try:
+        usuarios_expirados = (
+            db.query(User)
+            .filter(
+                User.phone_verified.is_(False),
+                User.email_verified.is_(False),
+                or_(
+                    and_(
+                        User.sms_otp_expires_at.isnot(None),
+                        User.sms_otp_expires_at < now_utc,
+                    ),
+                    and_(
+                        User.sms_otp_expires_at.is_(None),
+                        User.created_at < cutoff_utc,
+                    ),
+                ),
+            )
+            .all()
+        )
+
+        eliminados = len(usuarios_expirados)
+        for usuario in usuarios_expirados:
+            db.delete(usuario)
+
+        if eliminados:
+            db.commit()
+
+        logger.info("Job 'limpiar_usuarios_no_verificados' completado. Eliminados: %s", eliminados)
+        return eliminados
+    except Exception:
+        db.rollback()
+        logger.exception("El job 'limpiar_usuarios_no_verificados' fallo")
+        return 0
+    finally:
+        if owns_session:
+            db.close()
