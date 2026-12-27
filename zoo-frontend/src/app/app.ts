@@ -50,16 +50,9 @@ export class App implements OnInit {
     });
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     if (isPlatformBrowser(this.platformId) && !this.authInitialized) {
       this.authInitialized = true;
-      await this.initializeAuth();
-    }
-  }
-
-  private async initializeAuth(): Promise<void> {
-    try {
-      await this.authStore.initializeAuth();
       if (this.authStore.suggest2FA()) {
         this.messageService.add({
           key: "toast-con-link",
@@ -69,12 +62,6 @@ export class App implements OnInit {
             "Tu cuenta puede ser más segura si habilitas la verificación en dos pasos.",
         });
       }
-    } catch (error) {
-      this.showToast.showError(
-        "Error",
-        "No se pudo restaurar tu sesion, intentalo de nuevo mas tarde",
-      );
-      console.error("Error inicializando autenticación:", error);
     }
   }
 

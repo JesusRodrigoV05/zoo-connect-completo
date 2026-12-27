@@ -120,6 +120,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./features/private/admin/layout/admin-layout/admin-layout"),
     canActivate: [authGuard],
+    data: { requiredRoles: ["administrador"] },
     loadChildren: () => import("./features/private/admin/admin.routes"),
   },
   {

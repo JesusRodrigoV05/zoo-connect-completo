@@ -26,6 +26,34 @@ interface RoleOption {
   value: RolId;
 }
 
+export function generateSecurePassword(length: number = 14): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*_-+=";
+  const all = upper + lower + digits + symbols;
+  const size = Math.max(12, length);
+  const bytes = new Uint32Array(size);
+  crypto.getRandomValues(bytes);
+
+  const chars: string[] = [
+    upper[bytes[0] % upper.length],
+    lower[bytes[1] % lower.length],
+    digits[bytes[2] % digits.length],
+    symbols[bytes[3] % symbols.length],
+  ];
+  for (let i = 4; i < size; i++) {
+    chars.push(all[bytes[i] % all.length]);
+  }
+  const shuffleBytes = new Uint32Array(chars.length);
+  crypto.getRandomValues(shuffleBytes);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = shuffleBytes[i] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+}
+
 @Component({
   selector: "app-crear-usuario",
   imports: [
@@ -141,15 +169,16 @@ export default class CrearUsuario implements OnInit {
       this.isLoading.set(true);
 
       if (!this.isEditMode) {
-        const generatedPassword = this.usuarioForm.value.username! + "ABC123!";
+        const raw = this.usuarioForm.getRawValue();
+        const generatedPassword = generateSecurePassword();
         const usuarioData = {
-          email: this.usuarioForm.value.email!,
-          username: this.usuarioForm.value.username!,
+          email: raw.email!,
+          username: raw.username!,
           password: generatedPassword,
           fotoUrl: "",
           rol: {
-            id: this.usuarioForm.value.rol!,
-            nombre: this.getRoleName(this.usuarioForm.value.rol!),
+            id: raw.rol!,
+            nombre: this.getRoleName(raw.rol!),
           },
         };
 
@@ -158,7 +187,10 @@ export default class CrearUsuario implements OnInit {
           .pipe(finalize(() => this.isLoading.set(false)))
           .subscribe({
             next: () => {
-              this.zooToast.showSuccess("Éxito", "Usuario creado exitosamente");
+              this.zooToast.showSuccess(
+                "Usuario creado",
+                `Contraseña temporal generada: ${generatedPassword}`,
+              );
               this.router.navigate(["/admin/usuarios/lista"]);
             },
             error: (error) => this.zooToast.showError("Error", error.message),
@@ -172,11 +204,12 @@ export default class CrearUsuario implements OnInit {
           return;
         }
 
+        const raw = this.usuarioForm.getRawValue();
         const updateData = {
-          username: this.usuarioForm.value.username!,
+          username: raw.username!,
           rol: {
-            id: this.usuarioForm.value.rol!,
-            nombre: this.getRoleName(this.usuarioForm.value.rol!),
+            id: raw.rol!,
+            nombre: this.getRoleName(raw.rol!),
           },
         };
 

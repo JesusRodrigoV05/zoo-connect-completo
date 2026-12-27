@@ -334,6 +334,9 @@ export const AuthStore = signalStore(
         },
 
         async initializeAuth() {
+          if (!isPlatformBrowser(platformId)) {
+            return;
+          }
           patchState(store, { loading: true });
           try {
             const accessToken = getTokenFromStorage(ACCESS_TOKEN_KEY);

@@ -1,5 +1,4 @@
-import { Signal } from "@angular/core";
-import { inject } from "@angular/core/primitives/di";
+import { inject, Signal } from "@angular/core";
 import { FormGroup } from "@angular/forms";
 import { CanDeactivateFn } from "@angular/router";
 import { ConfirmationService } from "primeng/api";
@@ -21,6 +20,7 @@ export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (
 
   return new Observable<boolean>((subscriber) => {
     confirmationService.confirm({
+      key: "confirm-dialog",
       message:
         "Tienes respuestas sin enviar. ¿Estás seguro de que deseas salir?",
       header: "Cambios sin guardar",
