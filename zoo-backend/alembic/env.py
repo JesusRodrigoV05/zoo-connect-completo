@@ -6,23 +6,6 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 from alembic import context
 
-
-
-
-import os
-print("--- LISTANDO ARCHIVOS DE MIGRACION EN RENDER ---")
-
-versions_path = os.path.join(os.path.dirname(__file__), 'versions')
-try:
-
-    files_in_dir = os.listdir(versions_path)
-    print(f"Archivos encontrados en la ruta '{versions_path}':")
-    for file_name in files_in_dir:
-        print(f"- {file_name}")
-except Exception as e:
-    print(f"No se pudo leer la carpeta 'versions'. Error: {e}")
-print("---------------------------------------------")
-
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 

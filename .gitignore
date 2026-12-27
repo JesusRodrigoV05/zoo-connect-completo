@@ -52,4 +52,9 @@ zoo-frontend/.env.e2e
 
 .atl/
 
+# Secrets & Keys
+*.pem
+*.key
+
+
 

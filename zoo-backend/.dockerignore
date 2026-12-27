@@ -12,5 +12,4 @@ Dockerfile
 .vscode/
 *.md
 *.log
-tests/
 .pytest_cache/

@@ -1,3 +1,11 @@
+def runCmd(String cmd) {
+    if (isUnix()) {
+        sh cmd
+    } else {
+        bat cmd
+    }
+}
+
 pipeline {
     agent any
 
@@ -17,28 +25,36 @@ pipeline {
         stage('Build') {
             steps {
                 echo 'Construyendo imagenes Docker...'
-                bat 'docker compose build --no-cache'
+                runCmd('docker compose build --no-cache')
             }
         }
 
         stage('Test Backend') {
             steps {
+                echo 'Construyendo imagen de Pruebas del Backend...'
+                runCmd('docker build --target test -t zoo-backend-test:ci ./zoo-backend')
                 echo 'Ejecutando Pruebas Unitarias del Backend (Pytest 9.0.3)...'
-                bat 'docker compose run --rm backend pytest tests/ -v --tb=short'
+                runCmd('docker run --rm zoo-backend-test:ci')
+            }
+            post {
+                always {
+                    echo 'Limpiando imagen temporal de Pruebas del Backend...'
+                    runCmd('docker rmi zoo-backend-test:ci || echo "Imagen no encontrada, omitiendo."')
+                }
             }
         }
 
         stage('Test Frontend') {
             steps {
                 echo 'Construyendo imagen de Pruebas del Frontend...'
-                bat 'docker build --target build -t zoo-frontend-test:ci ./zoo-frontend'
-                echo 'Ejecutando Pruebas Unitarias del Frontend (Vitest 4.1.7)...'
-                bat 'docker run --rm zoo-frontend-test:ci bun run test:unit'
+                runCmd('docker build --target build -t zoo-frontend-test:ci ./zoo-frontend')
+                echo 'Ejecutando Pruebas Unitarias del Frontend (Vitest)...'
+                runCmd('docker run --rm zoo-frontend-test:ci bun run test:unit')
             }
             post {
                 always {
                     echo 'Limpiando imagen temporal de Pruebas del Frontend...'
-                    bat 'docker rmi zoo-frontend-test:ci || echo "Imagen no encontrada, omitiendo."'
+                    runCmd('docker rmi zoo-frontend-test:ci || echo "Imagen no encontrada, omitiendo."')
                 }
             }
         }
@@ -46,16 +62,16 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo 'Deteniendo contenedores anteriores...'
-                bat 'docker compose down --remove-orphans'
+                runCmd('docker compose down --remove-orphans')
                 echo 'Levantando Ambiente Destino...'
-                bat 'docker compose up -d'
+                runCmd('docker compose up -d')
             }
         }
 
         stage('Verify') {
             steps {
                 echo 'Verificando que los contenedores esten corriendo...'
-                bat 'docker compose ps'
+                runCmd('docker compose ps')
             }
         }
 
