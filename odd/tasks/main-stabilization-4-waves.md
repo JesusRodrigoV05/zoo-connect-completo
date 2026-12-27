@@ -13,10 +13,10 @@
 
 ## Tasks
 
-- [x] T1 | S1 | inline | Infra, Docker, CI, .gitignore & untrack zooconnect-ssh.pem | done (commit pending)
-- [ ] T2 | S1 | inline | Clean & stabilize backend/frontend test suites + local test runners GREEN | in_progress
-- [ ] T3 | S1 | inline | Selective non-security backports (7ad4031, f21d857, a899070, ad6f341) + tests | pending
-- [ ] T4 | S2 | inline | Backend BLOCKING runtime & seed fixes + regression tests | pending
+- [x] T1 | S1 | inline | Infra, Docker, CI, .gitignore & untrack zooconnect-ssh.pem | done (27bc734)
+- [x] T2 | S1 | inline | Clean & stabilize backend/frontend test suites + local test runners GREEN | done (4b261fc; pytest 25/25, vitest 25/25, ng build ok)
+- [x] T3 | S1 | inline | Selective non-security backports (7ad4031, f21d857, a899070, ad6f341) + tests | done (commit pending; pytest 28/28, vitest 28/28, ng build ok)
+- [ ] T4 | S2 | inline | Backend BLOCKING runtime & seed fixes + regression tests | in_progress
 - [ ] T5 | S2 | inline | Frontend BLOCKING guards, auth-interceptor, SSR init & crear-usuario + tests | pending
 - [ ] T6 | S2 | inline | SSR BFF (server.ts) & Vercel fallback (api/index.js) hardening + tests | pending
 - [ ] T7 | S3 | inline | Backend HIGH security, RBAC/IDOR, slowapi, WeasyPrint, tareas & SQLAlchemy 2.0 | pending

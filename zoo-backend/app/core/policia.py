@@ -1,3 +1,4 @@
+import logging
 from sqlalchemy.orm import Session
 from redis.asyncio import Redis
 from datetime import datetime, timedelta, timezone
@@ -6,6 +7,8 @@ from app.db.session import SessionLocal
 from app.models.user import User
 from app.db.cache import get_cache_client
 from fastapi import Depends
+
+logger = logging.getLogger(__name__)
 
 
 MAX_FAILED_ATTEMPTS = 5
@@ -35,10 +38,13 @@ async def increment_login_failure(
 
     key = _get_redis_key(email)
     
-    async with cache.pipeline() as pipe:
-        await pipe.incr(key)
-        await pipe.expire(key, FAILED_ATTEMPTS_TTL_SECONDS)
-        await pipe.execute()
+    try:
+        async with cache.pipeline() as pipe:
+            await pipe.incr(key)
+            await pipe.expire(key, FAILED_ATTEMPTS_TTL_SECONDS)
+            await pipe.execute()
+    except Exception as e:
+        logger.warning("Redis unavailable while incrementing login failures: %s", e)
 
 
 async def get_login_failures(
@@ -53,9 +59,12 @@ async def get_login_failures(
         return 0
 
     key = _get_redis_key(email)
-    failures = await cache.get(key)
-    
-    return int(failures) if failures else 0
+    try:
+        failures = await cache.get(key)
+        return int(failures) if failures else 0
+    except Exception as e:
+        logger.warning("Redis unavailable while reading login failures: %s", e)
+        return 0
 
 
 async def clear_login_failures(
@@ -70,7 +79,10 @@ async def clear_login_failures(
         return
         
     key = _get_redis_key(email)
-    await cache.delete(key)
+    try:
+        await cache.delete(key)
+    except Exception as e:
+        logger.warning("Redis unavailable while clearing login failures: %s", e)
 
 
 def lock_account(user_id: int) -> None:
@@ -79,7 +91,7 @@ def lock_account(user_id: int) -> None:
     """
     db: Session = SessionLocal()
     try:
-        user = db.query(User).get(user_id)
+        user = db.get(User, user_id)
         if user:
             lock_until_time = datetime.now(timezone.utc) + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
             
@@ -100,4 +112,7 @@ def is_account_locked(user: User) -> bool:
     if not user.locked_until:
         return False
 
-    return user.locked_until > datetime.now(timezone.utc)
+    locked_until = user.locked_until
+    if locked_until.tzinfo is None:
+        locked_until = locked_until.replace(tzinfo=timezone.utc)
+    return locked_until > datetime.now(timezone.utc)
