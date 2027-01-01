@@ -6,15 +6,15 @@ import {
   signal,
   computed,
 } from "@angular/core";
-import { TaskInbox } from "../task-inbox/task-inbox";
-import { TaskRadar } from "../task-radar/task-radar";
-import { AsignarTarea } from "../asignar-tarea/asignar-tarea";
+import { TaskInbox } from "./task-inbox/task-inbox";
+import { TaskRadar } from "./task-radar/task-radar";
+import { AsignarTarea } from "./asignar-tarea/asignar-tarea";
 import { ButtonModule } from "primeng/button";
 import { TooltipModule } from "primeng/tooltip";
 import { DialogModule } from "primeng/dialog";
 import { SplitterModule } from "primeng/splitter";
 import { TareasPendientesStore } from "@app/features/admin/stores/tareas/admin-operaciones.store";
-import { CrearTarea } from "../crear-tarea/crear-tarea";
+import { CrearTarea } from "./crear-tarea/crear-tarea";
 import { OnboardingService } from "@app/shared/services/onboarding.service";
 import { AuthStore } from "@stores/auth.store";
 

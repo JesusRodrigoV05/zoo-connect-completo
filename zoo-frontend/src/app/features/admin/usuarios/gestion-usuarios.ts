@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { MenuButton } from '../models';
+import { MenuButton } from '@models/common';
 import { MainContainer } from '@app/shared/components/main-container';
-import { NavMenuGestion } from '../components/nav-menu-gestion';
+import { NavMenu } from '@shared/components/nav-menu';
 import { SplitterLayout } from '@core/layout/splitter-layout';
 
 @Component({
@@ -13,7 +13,7 @@ import { SplitterLayout } from '@core/layout/splitter-layout';
     ButtonModule,
     SplitterLayout,
     MainContainer,
-    NavMenuGestion,
+    NavMenu,
   ],
   templateUrl: './gestion-usuarios.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

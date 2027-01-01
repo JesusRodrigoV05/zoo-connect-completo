@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { MenuButton } from '../models';
+import { MenuButton } from '@models/common';
 import { ButtonModule } from 'primeng/button';
 import { MainContainer } from '@app/shared/components/main-container';
-import { NavMenuGestion } from '../components/nav-menu-gestion';
+import { NavMenu } from '@shared/components/nav-menu';
 import { SplitterLayout } from '@core/layout/splitter-layout';
 
 @Component({
@@ -13,7 +13,7 @@ import { SplitterLayout } from '@core/layout/splitter-layout';
     RouterOutlet,
     SplitterLayout,
     MainContainer,
-    NavMenuGestion,
+    NavMenu,
   ],
   templateUrl: './gestion-animales.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

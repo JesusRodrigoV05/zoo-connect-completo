@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, OnDestroy, NgZone, output, signal } from "@angular/core";
 import { RecaptchaService } from "@app/core/services/recaptcha.service";
-import { CustomCaptcha } from "@app/shared/components/custom-captcha/custom-captcha";
+import { CustomCaptcha } from "./custom-captcha/custom-captcha";
 
 let nextId = 1;
 

@@ -3,8 +3,8 @@ import { SplitterModule } from "primeng/splitter";
 import { RouterOutlet } from "@angular/router";
 import { ScrollPanelModule } from "primeng/scrollpanel";
 import { MainContainer } from "@app/shared/components/main-container";
-import { NavMenuGestion } from "../components/nav-menu-gestion";
-import { MenuButton } from "../models";
+import { NavMenu } from "@shared/components/nav-menu";
+import { MenuButton } from "@models/common";
 import { SplitterLayout } from "@core/layout/splitter-layout";
 
 interface TabOption {
@@ -21,7 +21,7 @@ interface TabOption {
     ScrollPanelModule,
     SplitterLayout,
     MainContainer,
-    NavMenuGestion,
+    NavMenu,
   ],
   templateUrl: "./gestion-encuestas.html",
   styleUrl: "./gestion-encuestas.scss",

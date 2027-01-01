@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { MainContainer } from "@app/shared/components/main-container";
-import { NavMenuVet } from "../components/nav-menu-vet/nav-menu-vet";
-import { MenuButton } from "@models/common/menu-button.mode";
+import { NavMenu } from "@shared/components/nav-menu";
+import { MenuButton } from "@models/common";
 import { SplitterLayout } from "@core/layout/splitter-layout";
 
 @Component({
   selector: "app-gestion-historiales",
-  imports: [RouterOutlet, SplitterLayout, MainContainer, NavMenuVet],
+  imports: [RouterOutlet, SplitterLayout, MainContainer, NavMenu],
   templateUrl: "./gestion-historiales.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

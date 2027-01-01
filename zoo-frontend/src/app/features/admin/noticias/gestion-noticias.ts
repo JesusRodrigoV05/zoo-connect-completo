@@ -4,8 +4,8 @@ import { ScrollPanelModule } from "primeng/scrollpanel";
 import { SplitterModule } from "primeng/splitter";
 import { MainContainer } from "@app/shared/components/main-container";
 import { ButtonModule } from "primeng/button";
-import { NavMenuGestion } from "../components/nav-menu-gestion";
-import { MenuButton } from "@models/common/menu-button.mode";
+import { NavMenu } from "@shared/components/nav-menu";
+import { MenuButton } from "@models/common";
 import { SplitterLayout } from "@core/layout/splitter-layout";
 
 @Component({
@@ -17,7 +17,7 @@ import { SplitterLayout } from "@core/layout/splitter-layout";
     SplitterLayout,
     MainContainer,
     ButtonModule,
-    NavMenuGestion,
+    NavMenu,
   ],
   templateUrl: "./gestion-noticias.html",
   changeDetection: ChangeDetectionStrategy.OnPush,

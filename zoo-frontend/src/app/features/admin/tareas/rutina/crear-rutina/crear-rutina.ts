@@ -31,12 +31,12 @@ import { TiposTareaStore } from "@app/features/admin/stores/tareas/admin-tipo-ta
 import { AdminAnimales } from "@app/features/admin/services/admin-animales";
 import { AdminHabitat } from "@app/features/admin/services/admin-habitat";
 import { OnboardingService } from "@app/shared/services/onboarding.service";
-import { CronSchedulePicker } from "./cron-schedule-picker/cron-schedule-picker";
+import { CronSchedulePicker } from "../cron-schedule-picker/cron-schedule-picker";
 import {
   buildCronFromSchedule,
   FrecuenciaType,
   parseCronToSchedule,
-} from "./cron-schedule.utils";
+} from "../cron-schedule.utils";
 
 interface LugarOption {
   label: string;

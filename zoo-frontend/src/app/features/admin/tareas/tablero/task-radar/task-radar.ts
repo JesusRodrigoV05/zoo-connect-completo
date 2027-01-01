@@ -7,7 +7,7 @@ import {
 import { ButtonModule } from "primeng/button";
 import { TooltipModule } from "primeng/tooltip";
 import { Tarea } from "@app/features/admin/models/tareas/tarea.model";
-import { RadarTaskItem } from "../tablero-tareas/radar-task-item";
+import { RadarTaskItem } from "../radar-task-item";
 import { UpperCasePipe } from "@angular/common";
 
 @Component({

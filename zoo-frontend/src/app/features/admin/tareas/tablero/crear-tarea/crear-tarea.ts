@@ -25,6 +25,7 @@ import { CreateTareaManual } from "@app/features/admin/models/tareas/tarea.model
 import { NgClass } from "@angular/common";
 import { AdminUsuarios } from "@app/features/admin/services/admin-usuarios";
 import { OnboardingService } from "@app/shared/services/onboarding.service";
+import { formatIsoDate } from "@shared/utils/date.utils";
 
 interface LugarOption {
   label: string;
@@ -166,7 +167,7 @@ export class CrearTarea {
     const payload: CreateTareaManual = {
       titulo: val.titulo!,
       descripcion: val.descripcion!,
-      fechaProgramada: this.formatDate(val.fechaProgramada!),
+      fechaProgramada: formatIsoDate(val.fechaProgramada!),
       tipoTareaId: val.tipoTareaId!,
       usuarioAsignadoId: val.usuarioAsignadoId || undefined,
       animalId:
@@ -181,10 +182,6 @@ export class CrearTarea {
 
   close() {
     this.onClose.emit();
-  }
-
-  private formatDate(date: Date): string {
-    return date.toISOString().split("T")[0];
   }
 
   getUserRoleIconClass(roleId: RolId): string {

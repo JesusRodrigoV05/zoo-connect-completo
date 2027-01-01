@@ -35,7 +35,7 @@ import { OnboardingService } from "@app/shared/services/onboarding.service";
 import { AdminEncuestas } from "@app/features/admin/services/admin-encuestas";
 import { Encuesta } from "@models/encuestas";
 import { AgregarPregunta, PreguntaDialogResult } from "../agregar-pregunta";
-import { PreguntasList } from "./preguntas-list/preguntas-list";
+import { PreguntasList } from "../preguntas-list/preguntas-list";
 import {
   buildCreateSurveyPayload,
   buildNewPreguntasPayloads,
@@ -43,7 +43,7 @@ import {
   createPreguntaFormGroup,
   getEncuestaFieldErrorMessage,
   PreguntaFormValue,
-} from "./encuesta-form.utils";
+} from "../encuesta-form.utils";
 
 @Component({
   selector: "app-crear-encuesta",

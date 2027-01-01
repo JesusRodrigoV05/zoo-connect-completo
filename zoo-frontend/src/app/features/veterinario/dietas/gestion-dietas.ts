@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { ButtonModule } from "primeng/button";
 import { MainContainer } from "@app/shared/components/main-container";
-import { NavMenuVet } from "../components/nav-menu-vet/nav-menu-vet";
-import { MenuButton } from "@models/common/menu-button.mode";
+import { NavMenu } from "@shared/components/nav-menu";
+import { MenuButton } from "@models/common";
 import { SplitterLayout } from "@core/layout/splitter-layout";
 
 @Component({
@@ -13,7 +13,7 @@ import { SplitterLayout } from "@core/layout/splitter-layout";
     RouterOutlet,
     SplitterLayout,
     MainContainer,
-    NavMenuVet,
+    NavMenu,
   ],
   templateUrl: "./gestion-dietas.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
