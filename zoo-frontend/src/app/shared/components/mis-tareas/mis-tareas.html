@@ -76,7 +76,7 @@
           <td class="tour-cuidador-mis-tareas-col-estado">
             <p-tag
               [value]="tarea.isCompleted ? 'Completada' : 'Pendiente'"
-              [severity]="getSeverity(tarea.isCompleted)"
+              [severity]="tarea.isCompleted | taskStatusSeverity"
               [rounded]="true"
             ></p-tag>
           </td>

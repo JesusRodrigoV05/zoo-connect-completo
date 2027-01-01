@@ -3,7 +3,6 @@ import {
   Component,
   inject,
   signal,
-  OnDestroy,
 } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { environment } from "@env";
@@ -24,6 +23,7 @@ import { LogoImage } from "@app/shared/components";
 import { InputTextModule } from "primeng/inputtext";
 import { MessageModule } from "primeng/message";
 import { ShowToast } from "@app/shared/services";
+import { createCooldown } from "@shared/utils/cooldown.utils";
 
 @Component({
   selector: "app-verify-email",
@@ -42,7 +42,7 @@ import { ShowToast } from "@app/shared/services";
   styleUrl: "../../auth.styles.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export default class VerifyEmail implements OnDestroy {
+export default class VerifyEmail {
   private readonly fb = inject(FormBuilder);
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
@@ -50,11 +50,12 @@ export default class VerifyEmail implements OnDestroy {
   private readonly toastService = inject(ShowToast);
   private readonly http = inject(HttpClient);
 
+  private readonly cooldown = createCooldown();
+
   protected readonly email = signal<string>(this.route.snapshot.queryParams['phone'] || '');
   protected readonly isLoading = this.authStore.loading;
   protected readonly isResending = signal<boolean>(false);
-  protected readonly resendCooldown = signal<number>(0);
-  private cooldownInterval: any;
+  protected readonly resendCooldown = this.cooldown.remaining;
 
   protected readonly verifyForm: FormGroup = this.fb.group({
     code: ["", [Validators.required, Validators.minLength(6), Validators.maxLength(6)]],
@@ -75,24 +76,12 @@ export default class VerifyEmail implements OnDestroy {
         })
       );
       this.toastService.showSuccess("Éxito", "Código reenviado exitosamente.");
-      this.startCooldown();
+      this.cooldown.start(180);
     } catch (e) {
       this.toastService.showError("Error", "No se pudo reenviar el código.");
     } finally {
       this.isResending.set(false);
     }
-  }
-
-  private startCooldown() {
-    this.resendCooldown.set(180);
-    if (this.cooldownInterval) clearInterval(this.cooldownInterval);
-
-    this.cooldownInterval = setInterval(() => {
-      this.resendCooldown.update(v => v - 1);
-      if (this.resendCooldown() <= 0) {
-        clearInterval(this.cooldownInterval);
-      }
-    }, 1000);
   }
 
   protected getCooldownMessage(): string {
@@ -129,9 +118,5 @@ export default class VerifyEmail implements OnDestroy {
         return "El código debe tener 6 dígitos";
     }
     return null;
-  }
-
-  ngOnDestroy() {
-    if (this.cooldownInterval) clearInterval(this.cooldownInterval);
   }
 }

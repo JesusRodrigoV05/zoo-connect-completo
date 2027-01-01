@@ -1,4 +1,9 @@
 import {
+  downloadDataUrl,
+  downloadTextFile,
+} from "@shared/utils/file-download.utils";
+import { formatIsoDate } from "@shared/utils/date.utils";
+import {
   RiskRow,
   controlSummary,
   inherentRisk,
@@ -19,13 +24,8 @@ export function truncateText(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 3)}...` : value;
 }
 
-function downloadBlob(content: string, type: string, extension: string): void {
-  const blob = new Blob([content], { type });
-  const link = document.createElement("a");
-  link.download = `Matriz_Riesgos_${new Date().toISOString().slice(0, 10)}.${extension}`;
-  link.href = URL.createObjectURL(blob);
-  link.click();
-  URL.revokeObjectURL(link.href);
+function matrixFilename(extension: string): string {
+  return `Matriz_Riesgos_${formatIsoDate(new Date())}.${extension}`;
 }
 
 function buildExportHtml(rows: RiskRow[]): string {
@@ -138,7 +138,11 @@ export function exportMatrixAsCsv(rows: RiskRow[]): void {
       .map((value) => `"${String(value).replace(/"/g, '""')}"`)
       .join(";"),
   );
-  downloadBlob([headers.join(";"), ...lines].join("\n"), "text/csv;charset=utf-8", "csv");
+  downloadTextFile(
+    [headers.join(";"), ...lines].join("\n"),
+    matrixFilename("csv"),
+    "text/csv;charset=utf-8",
+  );
 }
 
 export function exportMatrixAsTxt(rows: RiskRow[]): void {
@@ -158,7 +162,7 @@ export function exportMatrixAsTxt(rows: RiskRow[]): void {
       ].join("\n");
     })
     .join("\n\n");
-  downloadBlob(text, "text/plain;charset=utf-8", "txt");
+  downloadTextFile(text, matrixFilename("txt"), "text/plain;charset=utf-8");
 }
 
 export function exportMatrixAsImage(rows: RiskRow[]): void {
@@ -211,8 +215,5 @@ export function exportMatrixAsImage(rows: RiskRow[]): void {
     });
   });
 
-  const link = document.createElement("a");
-  link.download = `Matriz_Riesgos_${new Date().toISOString().slice(0, 10)}.png`;
-  link.href = canvas.toDataURL("image/png");
-  link.click();
+  downloadDataUrl(canvas.toDataURL("image/png"), matrixFilename("png"));
 }

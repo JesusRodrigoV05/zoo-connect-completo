@@ -29,6 +29,7 @@ import { TableModule } from "primeng/table";
 import { TooltipModule } from "primeng/tooltip";
 import { afterNextRender } from "@angular/core";
 import { OnboardingService } from "@app/shared/services/onboarding.service";
+import { formatIsoDate } from "@shared/utils/date.utils";
 
 @Component({
   selector: "app-crear-entrada",
@@ -124,7 +125,7 @@ export default class CrearEntrada implements OnInit {
         productoId: d.productoId,
         cantidad: d.cantidad,
         lote: d.lote || undefined,
-        fechaCaducidad: this.formatDate(d.fechaCaducidad),
+        fechaCaducidad: formatIsoDate(d.fechaCaducidad) || undefined,
       })),
     };
 
@@ -133,15 +134,6 @@ export default class CrearEntrada implements OnInit {
 
   onCancel() {
     this.router.navigate(["/admin/inventario/transacciones"]);
-  }
-
-  private formatDate(date: Date | null): string | undefined {
-    if (!date) return undefined;
-    const d = new Date(date);
-    const year = d.getFullYear();
-    const month = (d.getMonth() + 1).toString().padStart(2, "0");
-    const day = d.getDate().toString().padStart(2, "0");
-    return `${year}-${month}-${day}`;
   }
 
   isInvalid(controlName: string, index?: number): boolean {

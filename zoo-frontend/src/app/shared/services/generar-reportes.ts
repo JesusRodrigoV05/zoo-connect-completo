@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { environment } from "@env";
+import { formatIsoDate } from "@shared/utils/date.utils";
+import { downloadBlob } from "@shared/utils/file-download.utils";
 import { map } from "rxjs";
 
 @Injectable({
@@ -11,7 +13,8 @@ export class GenerarReportes {
   private readonly API_URL = `${environment.apiUrl}/reportes`;
 
   downloadDiario(fecha: Date) {
-    const params = new HttpParams().set("fecha", this.formatDate(fecha));
+    const formattedDate = formatIsoDate(fecha);
+    const params = new HttpParams().set("fecha", formattedDate);
 
     return this.http
       .get(`${this.API_URL}/diario`, {
@@ -20,10 +23,7 @@ export class GenerarReportes {
       })
       .pipe(
         map((blob) =>
-          this.triggerDownload(
-            blob,
-            `diario_operativo_${this.formatDate(fecha)}.pdf`,
-          ),
+          downloadBlob(blob, `diario_operativo_${formattedDate}.pdf`),
         ),
       );
   }
@@ -34,35 +34,20 @@ export class GenerarReportes {
         responseType: "blob",
       })
       .pipe(
-        map((blob) =>
-          this.triggerDownload(blob, `ficha_clinica_${historialId}.pdf`),
-        ),
+        map((blob) => downloadBlob(blob, `ficha_clinica_${historialId}.pdf`)),
       );
   }
 
   downloadKardex(startDate: Date, endDate: Date) {
     const params = new HttpParams()
-      .set("start_date", this.formatDate(startDate))
-      .set("end_date", this.formatDate(endDate));
+      .set("start_date", formatIsoDate(startDate))
+      .set("end_date", formatIsoDate(endDate));
 
     return this.http
       .get(`${this.API_URL}/kardex`, {
         params,
         responseType: "blob",
       })
-      .pipe(map((blob) => this.triggerDownload(blob, `kardex_inventario.pdf`)));
-  }
-
-  private formatDate(date: Date): string {
-    return date.toISOString().split("T")[0];
-  }
-
-  private triggerDownload(blob: Blob, filename: string): void {
-    const url = window.URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    window.URL.revokeObjectURL(url);
+      .pipe(map((blob) => downloadBlob(blob, `kardex_inventario.pdf`)));
   }
 }

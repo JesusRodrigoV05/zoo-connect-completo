@@ -1,31 +1,72 @@
 import { patchState, signalStore, withMethods, withState } from "@ngrx/signals";
 import { inject } from "@angular/core";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
-import { pipe, switchMap, tap } from "rxjs";
+import { EMPTY, pipe, switchMap, tap } from "rxjs";
 import { tapResponse } from "@ngrx/operators";
 import {
   SugerenciaDietaResponse,
   Tarea,
 } from "@app/features/admin/models/tareas/tarea.model";
+import { Receta } from "@features/veterinario/models/historiales/receta.model";
+import { VetRecetas } from "@features/veterinario/services/historiales/vet-recetas";
+import type { DetalleFormulario } from "../components/mis-tareas/completar-tarea-dialog/completar-tarea-dialog";
 import { EjecucionTareas } from "../services/ejecucion-tareas";
 import { ShowToast } from "../services";
+
+export function isFeedingTask(tarea: Tarea | null): boolean {
+  return tarea?.tipoTarea?.nombre?.toLowerCase().includes("aliment") ?? false;
+}
+
+export function extractRecipeIdFromTask(tarea: Tarea): number | null {
+  const match = tarea.descripcion?.match(/receta\s*id\s*(\d+)/i);
+  if (!match?.[1]) return null;
+  const parsed = parseInt(match[1], 10);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+export function isRecipeViewTask(tarea: Tarea): boolean {
+  const contieneId =
+    tarea.descripcion?.toLowerCase().includes("receta id") ?? false;
+  const esTipoReceta =
+    tarea.tipoTarea?.nombre?.toLowerCase().includes("tratamiento") ?? false;
+  return esTipoReceta && contieneId;
+}
+
+export function mapSugerenciaToDetalles(
+  sugerencia: SugerenciaDietaResponse,
+): DetalleFormulario[] {
+  return sugerencia.detalles_dieta.map((d) => ({
+    productoId: d.producto_id,
+    nombreProducto: d.producto.nombre_producto,
+    unidad: d.producto.unidad_medida.abreviatura,
+    cantidadSugerida: parseFloat(d.cantidad),
+    cantidadEntregada: parseFloat(d.cantidad),
+    cantidadConsumida: null,
+  }));
+}
 
 type MisTareasState = {
   tareas: Tarea[];
   sugerenciaDieta: SugerenciaDietaResponse | null;
+  recetaSeleccionada: Receta | null;
   loading: boolean;
   loadingDieta: boolean;
+  loadingReceta: boolean;
   saving: boolean;
   error: string | null;
+  errorReceta: string | null;
 };
 
 const initialState: MisTareasState = {
   tareas: [],
   sugerenciaDieta: null,
+  recetaSeleccionada: null,
   loading: false,
   loadingDieta: false,
+  loadingReceta: false,
   saving: false,
   error: null,
+  errorReceta: null,
 };
 
 export const MisTareasStore = signalStore(
@@ -36,6 +77,7 @@ export const MisTareasStore = signalStore(
     (
       store,
       ejecucionService = inject(EjecucionTareas),
+      vetRecetasService = inject(VetRecetas),
       toast = inject(ShowToast),
     ) => ({
       loadMisTareas: rxMethod<{ completadas?: boolean }>(
@@ -114,7 +156,7 @@ export const MisTareasStore = signalStore(
                     sugerenciaDieta: res,
                     loadingDieta: false,
                   }),
-                error: (err) => {
+                error: () => {
                   toast.showError(
                     "Error",
                     "No se pudo cargar la dieta sugerida.",
@@ -128,6 +170,46 @@ export const MisTareasStore = signalStore(
               }),
             ),
           ),
+        ),
+      ),
+
+      loadRecetaParaTarea: rxMethod<Tarea>(
+        pipe(
+          tap(() =>
+            patchState(store, {
+              recetaSeleccionada: null,
+              errorReceta: null,
+              loadingReceta: true,
+            }),
+          ),
+          switchMap((tarea) => {
+            const recetaId = extractRecipeIdFromTask(tarea);
+            if (!recetaId) {
+              patchState(store, {
+                errorReceta:
+                  "No se pudo extraer el ID de la receta de la descripción.",
+                loadingReceta: false,
+              });
+              return EMPTY;
+            }
+
+            return vetRecetasService.getRecetaById(recetaId).pipe(
+              tapResponse({
+                next: (receta) =>
+                  patchState(store, {
+                    recetaSeleccionada: receta,
+                    loadingReceta: false,
+                  }),
+                error: (err) => {
+                  console.error("Error al cargar la receta:", err);
+                  patchState(store, {
+                    errorReceta: "Error al cargar la receta. Intente más tarde.",
+                    loadingReceta: false,
+                  });
+                },
+              }),
+            );
+          }),
         ),
       ),
 

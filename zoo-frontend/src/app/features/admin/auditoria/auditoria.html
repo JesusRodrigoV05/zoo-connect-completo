@@ -110,7 +110,7 @@
             <p-tag
               styleClass="tour-audit-description"
               [value]="item.action || item.event"
-              [severity]="getSeverity(item.event)"
+              [severity]="item.event | auditSeverity"
             ></p-tag>
           </div>
 

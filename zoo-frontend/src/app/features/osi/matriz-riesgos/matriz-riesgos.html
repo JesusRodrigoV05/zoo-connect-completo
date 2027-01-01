@@ -26,7 +26,7 @@
           styleClass="tour-risk-refresh-btn"
           pTooltip="Actualizar"
           tooltipPosition="bottom"
-          (onClick)="loadRows(); loadAssets()">
+          (onClick)="store.reload()">
         </p-button>
         <button
           pButton
@@ -42,8 +42,8 @@
           icon="pi pi-save"
           label="Guardar matriz"
           class="tour-risk-save-btn"
-          [disabled]="saving()"
-          (click)="saveRows()">
+          [disabled]="store.saving()"
+          (click)="store.saveRows()">
         </button>
         <div class="export-group">
           <select #exportFormat class="p-inputtext tour-risk-export-select">
@@ -59,19 +59,19 @@
             label="Exportar"
             severity="secondary"
             class="tour-risk-export-btn"
-            (click)="exportMatrix(exportFormat.value)">
+            (click)="store.exportMatrix(exportFormat.value)">
           </button>
         </div>
       </div>
     </header>
 
     <zoo-risk-summary-heatmap
-      [totalRisks]="totalRisks()"
-      [extremeCount]="extremeCount()"
-      [highOrAboveCount]="highOrAboveCount()"
-      [pendingControlsCount]="pendingControlsCount()"
-      [hasPendingControls]="hasPendingControls()"
-      [heatmapData]="heatmapData()" />
+      [totalRisks]="store.totalRisks()"
+      [extremeCount]="store.extremeCount()"
+      [highOrAboveCount]="store.highOrAboveCount()"
+      [pendingControlsCount]="store.pendingControlsCount()"
+      [hasPendingControls]="store.hasPendingControls()"
+      [heatmapData]="store.heatmapData()" />
 
     <nav class="risk-tabs" aria-label="Opciones de matriz de riesgos">
       @for (tab of tabs; track tab.key) {
@@ -86,7 +86,7 @@
       }
     </nav>
 
-    @if (loading()) {
+    @if (store.loading()) {
       <div class="loading-state">
         <p>Cargando matriz de riesgos...</p>
       </div>
@@ -97,12 +97,12 @@
             type="search"
             class="p-inputtext filter-search"
             placeholder="Buscar activo, amenaza, evento o control..."
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)" />
+            [ngModel]="store.searchQuery()"
+            (ngModelChange)="store.searchQuery.set($event)" />
           <select
             class="p-inputtext filter-level"
-            [ngModel]="filterLevel()"
-            (ngModelChange)="filterLevel.set($event)">
+            [ngModel]="store.filterLevel()"
+            (ngModelChange)="store.filterLevel.set($event)">
             <option value="">Todos los niveles</option>
             <option value="Extremo">Extremo</option>
             <option value="Alto">Alto</option>
@@ -110,12 +110,12 @@
             <option value="Bajo">Bajo</option>
           </select>
         </div>
-        <span class="result-count">{{ filteredRows().length }} de {{ totalRisks() }} riesgo(s)</span>
+        <span class="result-count">{{ store.filteredRows().length }} de {{ store.totalRisks() }} riesgo(s)</span>
       </div>
 
       @switch (activeTab()) {
         @case ("assets") {
-          <zoo-risk-assets-tab [assets]="assets()" (createAsset)="openAssetDialog()" />
+          <zoo-risk-assets-tab [assets]="store.assets()" (createAsset)="openAssetDialog()" />
         }
 
         @case ("risks") {
@@ -133,61 +133,61 @@
                 <thead>
                   <tr>
                     <th>No.</th>
-                    <th class="sort-header" (click)="sortBy('asset')">Activo{{ sortIndicator('asset') }}</th>
-                    <th class="sort-header" (click)="sortBy('threat')">Amenaza/Vulnerabilidad{{ sortIndicator('threat') }}</th>
+                    <th class="sort-header" (click)="store.sortBy('asset')">Activo{{ store.sortIndicator('asset') }}</th>
+                    <th class="sort-header" (click)="store.sortBy('threat')">Amenaza/Vulnerabilidad{{ store.sortIndicator('threat') }}</th>
                     <th>Evento de riesgo</th>
                     <th>Consecuencia</th>
-                    <th class="sort-header" (click)="sortBy('probability')">Prob.{{ sortIndicator('probability') }}</th>
-                    <th class="sort-header" (click)="sortBy('impact')">Impacto{{ sortIndicator('impact') }}</th>
-                    <th class="sort-header" (click)="sortBy('inherent')">Inherente{{ sortIndicator('inherent') }}</th>
+                    <th class="sort-header" (click)="store.sortBy('probability')">Prob.{{ store.sortIndicator('probability') }}</th>
+                    <th class="sort-header" (click)="store.sortBy('impact')">Impacto{{ store.sortIndicator('impact') }}</th>
+                    <th class="sort-header" (click)="store.sortBy('inherent')">Inherente{{ store.sortIndicator('inherent') }}</th>
                     <th>Nivel</th>
                     <th>Tratamiento</th>
                     <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (row of filteredRows(); track row.id; let index = $index) {
+                  @for (row of store.filteredRows(); track row.id; let index = $index) {
                     <tr class="risk-row">
                       <td class="number-cell">{{ index + 1 }}</td>
                       <td>
                         <select
                           #assetSelect
                           [ngModel]="row.informationAssetId ?? ''"
-                          (change)="selectAsset(row, assetSelect.value)"
+                          (change)="store.selectAsset(row, assetSelect.value)"
                           aria-label="Activo de informacion">
                           <option value="">Seleccionar activo</option>
-                          @for (asset of assets(); track asset.id) {
+                          @for (asset of store.assets(); track asset.id) {
                             <option [value]="asset.id">{{ asset.name }}</option>
                           }
                         </select>
                         <textarea
                           [(ngModel)]="row.asset"
-                          (ngModelChange)="touchRows()"
+                          (ngModelChange)="store.touchRows()"
                           rows="2"
                           aria-label="Nombre del activo"></textarea>
                       </td>
                       <td>
                         <textarea
                           [ngModel]="threatOrVulnerability(row)"
-                          (ngModelChange)="updateThreatOrVulnerability(row, $event)"
+                          (ngModelChange)="store.updateThreatOrVulnerability(row, $event)"
                           rows="2"
                           aria-label="Amenaza o vulnerabilidad"></textarea>
                       </td>
                       <td>
-                        <textarea [(ngModel)]="row.riskEvent" (ngModelChange)="touchRows()" rows="3" aria-label="Evento de riesgo"></textarea>
+                        <textarea [(ngModel)]="row.riskEvent" (ngModelChange)="store.touchRows()" rows="3" aria-label="Evento de riesgo"></textarea>
                       </td>
                       <td>
-                        <textarea [(ngModel)]="row.consequence" (ngModelChange)="touchRows()" rows="3" aria-label="Consecuencia"></textarea>
+                        <textarea [(ngModel)]="row.consequence" (ngModelChange)="store.touchRows()" rows="3" aria-label="Consecuencia"></textarea>
                       </td>
                       <td>
-                        <select [(ngModel)]="row.probability" (ngModelChange)="syncTreatment(row)" aria-label="Probabilidad inherente">
+                        <select [(ngModel)]="row.probability" (ngModelChange)="store.syncTreatment(row)" aria-label="Probabilidad inherente">
                           @for (value of scaleValues; track value) {
                             <option [ngValue]="value">{{ value }}</option>
                           }
                         </select>
                       </td>
                       <td>
-                        <select [(ngModel)]="row.impact" (ngModelChange)="syncTreatment(row)" aria-label="Impacto inherente">
+                        <select [(ngModel)]="row.impact" (ngModelChange)="store.syncTreatment(row)" aria-label="Impacto inherente">
                           @for (value of scaleValues; track value) {
                             <option [ngValue]="value">{{ value }}</option>
                           }
@@ -196,7 +196,7 @@
                       <td class="score-cell">{{ inherentRisk(row) }}</td>
                       <td class="level-cell risk-{{ riskClass(inherentRisk(row)) }}">{{ riskLevel(inherentRisk(row)) }}</td>
                       <td>
-                        <select [(ngModel)]="row.treatment" (ngModelChange)="touchRows()" aria-label="Tratamiento">
+                        <select [(ngModel)]="row.treatment" (ngModelChange)="store.touchRows()" aria-label="Tratamiento">
                           @for (treatment of treatmentsFor(row); track treatment) {
                             <option [value]="treatment">{{ treatment }}</option>
                           }
@@ -224,29 +224,29 @@
 
         @case ("controls") {
           <zoo-risk-controls-tab
-            [rows]="filteredRows()"
-            (addControl)="addControl($event)"
-            (removeControl)="removeControl($event.row, $event.index)"
-            (rowsChanged)="touchRows()" />
+            [rows]="store.filteredRows()"
+            (addControl)="store.addControl($event)"
+            (removeControl)="store.removeControl($event.row, $event.index)"
+            (rowsChanged)="store.touchRows()" />
         }
 
         @case ("residual") {
           <zoo-risk-residual-tab
-            [rows]="filteredRows()"
-            [sortField]="sortField()"
-            [sortDir]="sortDir()"
-            (sortBy)="sortBy($event)"
-            (rowsChanged)="touchRows()" />
+            [rows]="store.filteredRows()"
+            [sortField]="store.sortField()"
+            [sortDir]="store.sortDir()"
+            (sortBy)="store.sortBy($event)"
+            (rowsChanged)="store.touchRows()" />
         }
 
         @case ("result") {
           <zoo-risk-result-tab
-            [rows]="filteredRows()"
-            [totalRisks]="totalRisks()"
-            [residualHighOrAboveCount]="residualHighOrAboveCount()"
-            [totalResidualReduction]="totalResidualReduction()"
-            [pendingControlsCount]="pendingControlsCount()"
-            [hasPendingControls]="hasPendingControls()" />
+            [rows]="store.filteredRows()"
+            [totalRisks]="store.totalRisks()"
+            [residualHighOrAboveCount]="store.residualHighOrAboveCount()"
+            [totalResidualReduction]="store.totalResidualReduction()"
+            [pendingControlsCount]="store.pendingControlsCount()"
+            [hasPendingControls]="store.hasPendingControls()" />
         }
       }
     }
@@ -286,7 +286,7 @@
     </div>
     <ng-template pTemplate="footer">
       <p-button label="Cancelar" icon="pi pi-times" [text]="true" (onClick)="showAssetDialog.set(false)"></p-button>
-      <p-button label="Guardar" icon="pi pi-check" [loading]="savingAsset()" (onClick)="saveAsset()"></p-button>
+      <p-button label="Guardar" icon="pi pi-check" [loading]="store.savingAsset()" (onClick)="saveAsset()"></p-button>
     </ng-template>
   </p-dialog>
 </zoo-main-container>

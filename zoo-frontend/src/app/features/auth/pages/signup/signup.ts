@@ -39,6 +39,7 @@ import {
   evaluatePasswordStrength,
   isPasswordStrong,
 } from "@app/shared/utils/password-strength";
+import { passwordMatchValidator } from "@shared/utils/form-validators";
 
 @Component({
   selector: "app-signup",
@@ -89,7 +90,7 @@ export default class Signup implements OnInit {
       password: ["", [Validators.minLength(12)]],
       confirmPassword: ["", [Validators.required]],
     },
-    { validators: this.passwordMatchValidator },
+    { validators: passwordMatchValidator() },
   );
 
   protected readonly strength = computed(() =>
@@ -113,7 +114,7 @@ export default class Signup implements OnInit {
   protected async submitForm(): Promise<void> {
     if (!this.generatePassword) {
       if (!this.signupForm.valid) {
-        this.markFormGroupTouched();
+        this.signupForm.markAllAsTouched();
         this.toastService.showWarning("Formulario Incompleto", "Por favor, revisa los campos marcados en rojo.");
         return;
       }
@@ -149,27 +150,6 @@ export default class Signup implements OnInit {
 
   protected onSubmit(): void {
     this.submitForm();
-  }
-
-  private passwordMatchValidator(form: FormGroup) {
-    const password = form.get("password");
-    const confirmPassword = form.get("confirmPassword");
-
-    if (
-      password &&
-      confirmPassword &&
-      password.value !== confirmPassword.value
-    ) {
-      return { passwordMismatch: true };
-    }
-    return null;
-  }
-
-  private markFormGroupTouched(): void {
-    Object.keys(this.signupForm.controls).forEach((key) => {
-      const control = this.signupForm.get(key);
-      control?.markAsTouched();
-    });
   }
 
   get email() {

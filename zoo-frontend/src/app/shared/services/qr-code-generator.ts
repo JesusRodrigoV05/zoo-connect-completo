@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import QRCode from 'qrcode';
+import { downloadDataUrl } from '@shared/utils/file-download.utils';
 import { ShowToast } from './show-toast';
 
 interface QRCodeOptions {
@@ -18,6 +19,16 @@ interface QRCodeOptions {
 })
 export class QrCodeGenerator {
   private readonly showToast = inject(ShowToast);
+
+  async toDataUrl(text: string, width: number = 200): Promise<string> {
+    const dataUrl = await QRCode.toDataURL(text, { width });
+    if (typeof dataUrl !== 'string') {
+      throw new Error(
+        'Error al generar el código QR: formato de datos inválido'
+      );
+    }
+    return dataUrl;
+  }
 
   async generarQr(
     url: string,
@@ -46,13 +57,7 @@ export class QrCodeGenerator {
         );
       }
 
-      const enlace = document.createElement('a');
-      enlace.href = dataUrl;
-      enlace.download = nombreArchivo;
-
-      document.body.appendChild(enlace);
-      enlace.click();
-      document.body.removeChild(enlace);
+      downloadDataUrl(dataUrl, nombreArchivo);
     } catch (error) {
       this.showToast.showError(
         'Error al generar el código QR',

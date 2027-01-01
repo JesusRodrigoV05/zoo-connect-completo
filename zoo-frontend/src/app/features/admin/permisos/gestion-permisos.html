@@ -23,8 +23,8 @@
           class="tour-permissions-search"
           pInputText
           type="text"
-          [value]="search()"
-          (input)="onSearchChange(($any($event.target)).value)"
+          [value]="store.search()"
+          (input)="store.setSearch(($any($event.target)).value)"
           placeholder="Buscar por rol"
         />
         <button
@@ -33,12 +33,12 @@
           type="button"
           label="Recargar"
           icon="pi pi-refresh"
-          (click)="loadMatrix()"
+          (click)="store.loadMatrix()"
         ></button>
       </div>
     </header>
 
-    @if (loading()) {
+    @if (store.loading()) {
       <div class="loading-state">
         <p-progressSpinner ariaLabel="Cargando matriz" />
         <p>Cargando matriz de permisos...</p>
@@ -50,12 +50,12 @@
             <tr>
               <th class="col-role" rowspan="2">Rol</th>
               <th class="col-users" rowspan="2">Usuarios</th>
-              @for (column of standaloneColumns; track column.key) {
+              @for (column of store.standaloneColumns; track column.key) {
                 <th class="col-perm" rowspan="2" [attr.title]="column.label">
                   <span>{{ column.label }}</span>
                 </th>
               }
-              @for (group of accessGroups; track group.key) {
+              @for (group of store.accessGroups; track group.key) {
                 <th class="col-perm group-header" [attr.colspan]="group.children.length" [attr.title]="group.label">
                   <span>{{ group.label }}</span>
                 </th>
@@ -63,7 +63,7 @@
               <th class="col-actions" rowspan="2">Acciones</th>
             </tr>
             <tr>
-              @for (group of accessGroups; track group.key) {
+              @for (group of store.accessGroups; track group.key) {
                 @for (subColumn of group.children; track subColumn.key) {
                   <th class="col-perm sub-header" [attr.title]="subColumn.label">
                     <span>{{ subColumn.label }}</span>
@@ -74,7 +74,7 @@
           </thead>
 
           <tbody>
-            @for (role of filteredRoles(); track role.id) {
+            @for (role of store.filteredRoles(); track role.id) {
               <tr class="role-row">
                 <td class="col-role" [attr.rowspan]="2">
                   <p-tag [value]="role.name" [severity]="role.name === 'administrador' ? 'danger' : role.name === 'visitante' ? 'contrast' : 'info'" />
@@ -82,27 +82,27 @@
                 <td class="col-users" [attr.rowspan]="2">
                   <span class="user-count">{{ role.user_count }}</span>
                 </td>
-                @for (column of standaloneColumns; track column.key) {
-                  <td class="perm-cell" [attr.rowspan]="2" [class.perm-enabled]="isStandaloneAllowed(role, column)">
+                @for (column of store.standaloneColumns; track column.key) {
+                  <td class="perm-cell" [attr.rowspan]="2" [class.perm-enabled]="store.isStandaloneAllowed(role, column)">
                     <div class="perm-toggle">
                       <input
                         type="checkbox"
                         [id]="'s-' + role.id + '-' + column.key"
-                        [checked]="isStandaloneAllowed(role, column)"
-                        (change)="toggleStandalone(role.id, column, ($any($event.target)).checked)"
+                        [checked]="store.isStandaloneAllowed(role, column)"
+                        (change)="store.toggleStandalone(role.id, column, ($any($event.target)).checked)"
                       />
                       <label [for]="'s-' + role.id + '-' + column.key" class="checkbox-faux"></label>
                     </div>
                   </td>
                 }
-                @for (group of accessGroups; track group.key) {
-                  <td class="perm-cell group-toggle" [attr.colspan]="group.children.length" [class.perm-enabled]="isGroupEnabled(role, group)">
+                @for (group of store.accessGroups; track group.key) {
+                  <td class="perm-cell group-toggle" [attr.colspan]="group.children.length" [class.perm-enabled]="store.isGroupEnabled(role, group)">
                     <div class="perm-toggle">
                       <input
                         type="checkbox"
                         [id]="'g-' + role.id + '-' + group.key"
-                        [checked]="isGroupEnabled(role, group)"
-                        (change)="toggleGroup(role.id, group, ($any($event.target)).checked)"
+                        [checked]="store.isGroupEnabled(role, group)"
+                        (change)="store.toggleGroup(role.id, group, ($any($event.target)).checked)"
                       />
                       <label [for]="'g-' + role.id + '-' + group.key" class="checkbox-faux"></label>
                     </div>
@@ -113,24 +113,24 @@
                     class="save-btn"
                     pButton
                     type="button"
-                    [label]="savingRoleId() === role.id ? 'Guardando...' : 'Guardar'"
+                    [label]="store.savingRoleId() === role.id ? 'Guardando...' : 'Guardar'"
                     icon="pi pi-save"
-                    [disabled]="!dirtyRoles()[role.id] || savingRoleId() === role.id"
-                    (click)="saveRolePermissions(role)"
+                    [disabled]="!store.dirtyRoles()[role.id] || store.savingRoleId() === role.id"
+                    (click)="store.saveRolePermissions(role)"
                   ></button>
                 </td>
               </tr>
               <tr>
-                @for (group of accessGroups; track group.key) {
+                @for (group of store.accessGroups; track group.key) {
                   @for (subColumn of group.children; track subColumn.key) {
-                    <td class="perm-cell sub-perm" [class.perm-disabled]="!isGroupEnabled(role, group)" [class.perm-enabled]="isSubColumnAllowed(role, subColumn) && isGroupEnabled(role, group)">
+                    <td class="perm-cell sub-perm" [class.perm-disabled]="!store.isGroupEnabled(role, group)" [class.perm-enabled]="store.isSubColumnAllowed(role, subColumn) && store.isGroupEnabled(role, group)">
                       <div class="perm-toggle">
                         <input
                           type="checkbox"
                           [id]="'c-' + role.id + '-' + subColumn.key"
-                          [disabled]="!isGroupEnabled(role, group)"
-                          [checked]="isSubColumnAllowed(role, subColumn) && isGroupEnabled(role, group)"
-                          (change)="toggleSubColumn(role.id, subColumn, ($any($event.target)).checked)"
+                          [disabled]="!store.isGroupEnabled(role, group)"
+                          [checked]="store.isSubColumnAllowed(role, subColumn) && store.isGroupEnabled(role, group)"
+                          (change)="store.toggleSubColumn(role.id, subColumn, ($any($event.target)).checked)"
                         />
                         <label [for]="'c-' + role.id + '-' + subColumn.key" class="checkbox-faux"></label>
                       </div>
@@ -140,7 +140,7 @@
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="leafColumnCount() + 3" class="empty-state">
+                <td [attr.colspan]="store.leafColumnCount() + 3" class="empty-state">
                   No hay roles para mostrar.
                 </td>
               </tr>

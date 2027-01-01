@@ -26,6 +26,8 @@ import { OnboardingService } from '@app/shared/services/onboarding.service';
 import { ActivatedRoute } from '@angular/router';
 import { Auditoria as AuditoriaModel } from '@models/auditoria';
 import { AuditIpDetails } from './audit-ip-details';
+import { AuditSeverityPipe } from '@shared/pipes';
+import { formatIsoDate } from '@shared/utils/date.utils';
 
 @Component({
   selector: 'app-auditoria',
@@ -41,7 +43,8 @@ import { AuditIpDetails } from './audit-ip-details';
     SelectModule,
     FormsModule,
     TooltipModule,
-    AuditIpDetails
+    AuditIpDetails,
+    AuditSeverityPipe
   ],
   templateUrl: './auditoria.html',
   styleUrl: './auditoria.scss',
@@ -108,15 +111,8 @@ export default class Auditoria {
   ]).pipe(
     tap(() => this.isLoading.set(true)),
     switchMap(([state, search, dates, userId, type, _]) => {
-      let dateFrom: string | undefined;
-      let dateTo: string | undefined;
-      
-      if (dates && dates[0]) {
-        dateFrom = dates[0].toISOString().split('T')[0];
-      }
-      if (dates && dates[1]) {
-        dateTo = dates[1].toISOString().split('T')[0];
-      }
+      const dateFrom = formatIsoDate(dates?.[0]) || undefined;
+      const dateTo = formatIsoDate(dates?.[1]) || undefined;
 
       return this.auditService.getAuditLogs(
         state.first / state.rows + 1,
@@ -177,14 +173,6 @@ export default class Auditoria {
   protected openIpDetails(auditLog: AuditoriaModel) {
     this.selectedAuditLog.set(auditLog);
     this.showIpDetails.set(true);
-  }
-
-  protected getSeverity(event: string): 'success' | 'info' | 'warn' | 'danger' {
-    if (event.includes('login_exitoso')) return 'success';
-    if (event.includes('login_fallido')) return 'danger';
-    if (event.includes('created')) return 'info';
-    if (event.includes('deleted')) return 'warn';
-    return 'info';
   }
 
   protected startGuidedTour(): void {

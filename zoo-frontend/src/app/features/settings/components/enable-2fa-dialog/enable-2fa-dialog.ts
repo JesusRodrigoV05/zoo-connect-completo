@@ -17,6 +17,9 @@ import { finalize } from "rxjs/operators";
 import { Loader } from "@app/shared/components/loader";
 import { ClipboardModule } from "@angular/cdk/clipboard";
 import { AuthStore } from "@stores/auth.store";
+import { QrCodeGenerator } from "@shared/services/qr-code-generator";
+import { downloadTextFile } from "@shared/utils/file-download.utils";
+import { isControlInvalid } from "@shared/utils/form-validators";
 
 @Component({
   selector: "app-enable-2fa-dialog",
@@ -39,6 +42,7 @@ export class Enable2faDialog {
   private readonly twoFactorService = inject(TwoFactorAuth);
   private readonly toastService = inject(ShowToast);
   private readonly authStore = inject(AuthStore);
+  private readonly qrCodeGenerator = inject(QrCodeGenerator);
 
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
@@ -82,25 +86,21 @@ export class Enable2faDialog {
   }
 
   private generateQRCode(otpauthUri: string): void {
-    import("qrcode").then((QRCode) => {
-      QRCode.default.toDataURL(otpauthUri, { width: 200 }, (err, url) => {
-        if (err) {
-          this.toastService.showError(
-            "Error",
-            "No se pudo generar el código QR",
-          );
-          return;
-        }
-        this.qrCodeDataUrl.set(url);
+    void this.qrCodeGenerator
+      .toDataUrl(otpauthUri, 200)
+      .then((url) => this.qrCodeDataUrl.set(url))
+      .catch(() => {
+        this.toastService.showError(
+          "Error",
+          "No se pudo generar el código QR",
+        );
       });
-    });
   }
 
   protected isInvalid(fieldName: string): boolean {
-    const field = this.verifyForm.get(fieldName);
-    return !!(
-      field?.invalid &&
-      (field?.dirty || field?.touched || this.formSubmitted())
+    return isControlInvalid(
+      this.verifyForm.get(fieldName),
+      this.formSubmitted(),
     );
   }
 
@@ -160,13 +160,7 @@ export class Enable2faDialog {
 
   protected downloadBackupCodes(): void {
     const content = `Códigos de Respaldo 2FA - ${this.authStore.nombreMarca()}\n\nGuarda estos códigos en un lugar seguro.\nCada código solo puede usarse una vez.\n\n${this.backupCodes().join("\n")}`;
-    const blob = new Blob([content], { type: "text/plain" });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "backup-codes.txt";
-    link.click();
-    window.URL.revokeObjectURL(url);
+    downloadTextFile(content, "backup-codes.txt", "text/plain");
 
     this.toastService.showSuccess(
       "Descargado",

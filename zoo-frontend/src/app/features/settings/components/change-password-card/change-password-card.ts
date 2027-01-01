@@ -9,6 +9,7 @@ import {
   signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { finalize } from "rxjs/operators";
 import {
   FormBuilder,
   FormControl,
@@ -25,13 +26,14 @@ import { MessageModule } from "primeng/message";
 import { AuthStore } from "@stores/auth.store";
 import { Auth } from "@features/auth/services/auth";
 import { ShowToast } from "@app/shared/services";
-import { EncryptionService } from "@app/core/services/encryption.service";
 import {
   evaluatePasswordStrength,
   isPasswordStrong,
 } from "@app/shared/utils/password-strength";
 import { PasswordStrengthMeter } from "@app/shared/components/password-strength-meter/password-strength-meter";
 import { extractHttpErrorMessage } from "@app/shared/utils/http-error.utils";
+import { createCooldown } from "@shared/utils/cooldown.utils";
+import { passwordMatchValidator } from "@shared/utils/form-validators";
 
 @Component({
   selector: "zoo-change-password-card",
@@ -53,20 +55,19 @@ export class ChangePasswordCard implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly authService = inject(Auth);
   private readonly toast = inject(ShowToast);
-  private readonly encryption = inject(EncryptionService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly passwordChanged = output<void>();
 
+  private readonly cooldown = createCooldown(this.destroyRef);
+
   protected readonly requestingCode = signal(false);
   protected readonly codeRequested = signal(false);
   protected readonly submittingPassword = signal(false);
   protected readonly maskedPhoneFromServer = signal<string | null>(null);
-  protected readonly codeCooldown = signal(0);
+  protected readonly codeCooldown = this.cooldown.remaining;
   protected readonly passwordValue = signal("");
-
-  private cooldownTimer?: ReturnType<typeof setInterval>;
 
   protected readonly strength = computed(() =>
     evaluatePasswordStrength(this.passwordValue()),
@@ -94,12 +95,8 @@ export class ChangePasswordCard implements OnInit {
       confirmPassword: ["", [Validators.required]],
       verificationCode: ["", [Validators.required, Validators.minLength(6)]],
     },
-    { validators: this.passwordMatchValidator },
+    { validators: passwordMatchValidator("newPassword", "confirmPassword") },
   );
-
-  constructor() {
-    this.destroyRef.onDestroy(() => this.clearCooldownTimer());
-  }
 
   ngOnInit(): void {
     this.newPassword.valueChanges
@@ -125,7 +122,7 @@ export class ChangePasswordCard implements OnInit {
         this.maskedPhoneFromServer.set(response.masked_phone);
         this.codeRequested.set(true);
         this.requestingCode.set(false);
-        this.startCooldown();
+        this.cooldown.start(60);
         this.toast.showSuccess(
           "Codigo enviado",
           "Revisa el SMS enviado a tu celular registrado.",
@@ -141,50 +138,39 @@ export class ChangePasswordCard implements OnInit {
     });
   }
 
-  protected async changePassword(): Promise<void> {
+  protected changePassword(): void {
     if (!this.canChangePassword) {
-      this.markFormGroupTouched();
+      this.changePasswordForm.markAllAsTouched();
       return;
     }
 
     this.submittingPassword.set(true);
-    try {
-      const currentPassword = await this.encryption.encrypt(
+    this.authService
+      .changePasswordWithCodeEncrypted(
         this.currentPassword.value,
-      );
-      const newPassword = await this.encryption.encrypt(this.newPassword.value);
-
-      this.authService
-        .changePasswordWithCode({
-          current_password: currentPassword,
-          new_password: newPassword,
-          code: this.verificationCode.value,
-        })
-        .subscribe({
-          next: () => {
-            this.toast.showSuccess(
-              "Contrasena actualizada",
-              "Tu nueva contrasena ya esta activa.",
-            );
-            this.resetChangePasswordForm();
-            this.passwordChanged.emit();
-            this.submittingPassword.set(false);
-          },
-          error: (error: unknown) => {
-            this.toast.showError(
-              "No se pudo cambiar la contrasena",
-              extractHttpErrorMessage(error),
-            );
-            this.submittingPassword.set(false);
-          },
-        });
-    } catch (error: unknown) {
-      this.toast.showError(
-        "Conexion segura no disponible",
-        extractHttpErrorMessage(error, "Intenta nuevamente."),
-      );
-      this.submittingPassword.set(false);
-    }
+        this.newPassword.value,
+        this.verificationCode.value,
+      )
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.submittingPassword.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.toast.showSuccess(
+            "Contrasena actualizada",
+            "Tu nueva contrasena ya esta activa.",
+          );
+          this.resetChangePasswordForm();
+          this.passwordChanged.emit();
+        },
+        error: (error: unknown) => {
+          this.toast.showError(
+            "No se pudo cambiar la contrasena",
+            extractHttpErrorMessage(error),
+          );
+        },
+      });
   }
 
   protected resetChangePasswordForm(): void {
@@ -260,38 +246,5 @@ export class ChangePasswordCard implements OnInit {
 
   protected get verificationCode(): FormControl {
     return this.changePasswordForm.get("verificationCode") as FormControl;
-  }
-
-  private passwordMatchValidator(form: FormGroup) {
-    const newPassword = form.get("newPassword")?.value;
-    const confirmPassword = form.get("confirmPassword")?.value;
-    return newPassword && confirmPassword && newPassword !== confirmPassword
-      ? { passwordMismatch: true }
-      : null;
-  }
-
-  private markFormGroupTouched(): void {
-    Object.values(this.changePasswordForm.controls).forEach((control) =>
-      control.markAsTouched(),
-    );
-  }
-
-  private startCooldown(): void {
-    this.codeCooldown.set(60);
-    this.clearCooldownTimer();
-    this.cooldownTimer = setInterval(() => {
-      const next = this.codeCooldown() - 1;
-      this.codeCooldown.set(Math.max(next, 0));
-      if (next <= 0) {
-        this.clearCooldownTimer();
-      }
-    }, 1000);
-  }
-
-  private clearCooldownTimer(): void {
-    if (this.cooldownTimer) {
-      clearInterval(this.cooldownTimer);
-      this.cooldownTimer = undefined;
-    }
   }
 }

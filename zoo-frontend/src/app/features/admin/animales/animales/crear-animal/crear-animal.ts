@@ -36,6 +36,8 @@ import { forkJoin, Observable, of } from "rxjs";
 import { EspecieStore } from "@stores/especies.store";
 import { HabitatStore } from "@stores/habitat.store";
 import { OnboardingService } from "@app/shared/services/onboarding.service";
+import { formatIsoDate } from "@shared/utils/date.utils";
+import { isControlInvalid } from "@shared/utils/form-validators";
 
 @Component({
   selector: "zoo-crear-animal",
@@ -167,21 +169,6 @@ export default class CrearAnimal implements OnInit {
     });
   }
 
-  private formatDate(date: string | Date): string {
-    if (!date) return "";
-    if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}/.test(date)) {
-      return date.slice(0, 10);
-    }
-
-    const d = new Date(date);
-
-    const year = d.getFullYear();
-    const month = (d.getMonth() + 1).toString().padStart(2, "0");
-    const day = d.getDate().toString().padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-  }
-
   protected onSubmit(): void {
     this.formSubmitted.set(true);
     if (this.animalForm.invalid) {
@@ -198,8 +185,8 @@ export default class CrearAnimal implements OnInit {
     const animalData: CreateAnimal = {
       nombre: formValue.nombre!,
       genero: formValue.genero!,
-      fecha_nacimiento: this.formatDate(formValue.fecha_nacimiento!),
-      fecha_ingreso: this.formatDate(formValue.fecha_ingreso!),
+      fecha_nacimiento: formatIsoDate(formValue.fecha_nacimiento),
+      fecha_ingreso: formatIsoDate(formValue.fecha_ingreso),
       procedencia: formValue.procedencia!,
       estado_operativo: formValue.estado_operativo as EstadoOperativo,
       es_publico: formValue.es_publico!,
@@ -326,10 +313,9 @@ export default class CrearAnimal implements OnInit {
   }
 
   protected isInvalid(fieldName: string): boolean {
-    const field = this.animalForm.get(fieldName);
-    return !!(
-      field?.invalid &&
-      (field?.dirty || field?.touched || this.formSubmitted())
+    return isControlInvalid(
+      this.animalForm.get(fieldName),
+      this.formSubmitted(),
     );
   }
 

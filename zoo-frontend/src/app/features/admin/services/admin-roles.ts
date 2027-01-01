@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { Observable, map, catchError, throwError } from "rxjs";
+import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from "rxjs";
 import { environment } from "@env";
 import { PermissionCatalogItem } from "./permissions";
 
@@ -114,5 +114,26 @@ export class AdminRolesService {
 
   getPermissionCatalog(): Observable<PermissionCatalogItem[]> {
     return this.http.get<PermissionCatalogItem[]>(`${this.rolesUrl}/permissions/catalog`);
+  }
+
+  getPermissionMatrix(
+    search?: string,
+  ): Observable<{ catalog: PermissionCatalogItem[]; roles: RoleDetail[] }> {
+    return forkJoin({
+      catalog: this.getPermissionCatalog(),
+      rolesPage: this.getRoles(1, 100, {
+        search: search || undefined,
+      }),
+    }).pipe(
+      switchMap(({ catalog, rolesPage }) => {
+        const roleRequests = rolesPage.items.map((role) =>
+          this.getRolePermissions(role.id),
+        );
+        const roles$ = roleRequests.length
+          ? forkJoin(roleRequests)
+          : of([] as RoleDetail[]);
+        return roles$.pipe(map((roles) => ({ catalog, roles })));
+      }),
+    );
   }
 }

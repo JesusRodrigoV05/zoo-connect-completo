@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { map, Observable } from "rxjs";
+import { from, map, Observable, switchMap } from "rxjs";
+import { EncryptionService } from "@core/services/encryption.service";
 import {
   ForgotPasswordRequest,
   LoginRequest,
@@ -29,6 +30,7 @@ import {
 })
 export class Auth {
   private readonly http = inject(HttpClient);
+  private readonly encryption = inject(EncryptionService);
   private readonly apiUrl = `${environment.apiUrl}`;
   private readonly authUrl = `${this.apiUrl}/auth`;
 
@@ -142,6 +144,23 @@ export class Auth {
     return this.http.post<{message: string}>(
       `${environment.apiUrl}/security/change-password/verify-and-change`,
       data
+    );
+  }
+
+  changePasswordWithCodeEncrypted(
+    currentPassword: string,
+    newPassword: string,
+    code: string,
+  ): Observable<{ message: string }> {
+    return from(
+      Promise.all([
+        this.encryption.encrypt(currentPassword),
+        this.encryption.encrypt(newPassword),
+      ]),
+    ).pipe(
+      switchMap(([current_password, new_password]) =>
+        this.changePasswordWithCode({ current_password, new_password, code }),
+      ),
     );
   }
 

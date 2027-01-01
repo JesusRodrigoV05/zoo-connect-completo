@@ -9,7 +9,6 @@ import {
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
-  AbstractControl,
   FormBuilder,
   FormsModule,
   ReactiveFormsModule,
@@ -34,7 +33,10 @@ import {
   evaluatePasswordStrength,
   isPasswordStrong,
 } from "@app/shared/utils/password-strength";
-import { EncryptionService } from "@app/core/services/encryption.service";
+import {
+  isControlInvalid,
+  passwordMatchValidator,
+} from "@shared/utils/form-validators";
 
 interface ResetPasswordResponse {
   access_token?: string;
@@ -69,7 +71,6 @@ export default class ResetPassword implements OnInit {
   private readonly restorePasswordService = inject(RestorePassword);
   private readonly toastService = inject(ShowToast);
   private readonly authStore = inject(AuthStore);
-  private readonly encryptionService = inject(EncryptionService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isResetting = signal(false);
@@ -83,7 +84,7 @@ export default class ResetPassword implements OnInit {
       confirmPassword: ["", [Validators.required]],
     },
     {
-      validators: this.passwordMatchValidator,
+      validators: passwordMatchValidator("password", "confirmPassword", true),
     },
   );
 
@@ -102,24 +103,8 @@ export default class ResetPassword implements OnInit {
     return isPasswordStrong(this.strength().rules);
   }
 
-  private passwordMatchValidator(form: AbstractControl) {
-    const password = form.get("password")?.value;
-    const confirmPassword = form.get("confirmPassword")?.value;
-
-    if (password !== confirmPassword) {
-      form.get("confirmPassword")?.setErrors({ passwordMismatch: true });
-      return { passwordMismatch: true };
-    }
-
-    return null;
-  }
-
   protected isInvalid(fieldName: string): boolean {
-    const field = this.resetForm.get(fieldName);
-    return !!(
-      field?.invalid &&
-      (field?.dirty || field?.touched || this.formSubmitted())
-    );
+    return isControlInvalid(this.resetForm.get(fieldName), this.formSubmitted());
   }
 
   protected getErrorMessage(fieldName: string): string {
@@ -172,36 +157,30 @@ export default class ResetPassword implements OnInit {
 
     const { identifier, code, password } = this.resetForm.value;
 
-    try {
-      const encryptedPassword = await this.encryptionService.encrypt(password!);
-      this.restorePasswordService
-        .resetPassword(identifier!, code!, encryptedPassword)
-        .pipe(finalize(() => this.isResetting.set(false)))
-        .subscribe({
-          next: (response: ResetPasswordResponse) => {
-            if (response.access_token) {
-              this.authStore.setTokens(response.access_token);
-              this.authStore.loadUserProfile().then(() => {
-                this.router.navigate(["/inicio"]);
-              });
-            } else {
-              this.toastService.showSuccess("Éxito", response.msg ?? "Contraseña actualizada");
-              this.router.navigate(["/login"]);
-            }
-          },
-          error: (error) => {
-            let errorMessage = "Error al restablecer contraseña";
-            if (error.status === 400) {
-              errorMessage = error.error?.detail || "Token inválido o expirado";
-            } else if (error.status === 404) {
-              errorMessage = "Usuario no encontrado";
-            }
-            this.toastService.showError("Error", errorMessage);
-          },
-        });
-    } catch (e) {
-      this.isResetting.set(false);
-      this.toastService.showError("Error", "Error al cifrar la contraseña");
-    }
+    this.restorePasswordService
+      .resetPasswordEncrypted(identifier!, code!, password!)
+      .pipe(finalize(() => this.isResetting.set(false)))
+      .subscribe({
+        next: (response: ResetPasswordResponse) => {
+          if (response.access_token) {
+            this.authStore.setTokens(response.access_token);
+            this.authStore.loadUserProfile().then(() => {
+              this.router.navigate(["/inicio"]);
+            });
+          } else {
+            this.toastService.showSuccess("Éxito", response.msg ?? "Contraseña actualizada");
+            this.router.navigate(["/login"]);
+          }
+        },
+        error: (error) => {
+          let errorMessage = "Error al restablecer contraseña";
+          if (error.status === 400) {
+            errorMessage = error.error?.detail || "Token inválido o expirado";
+          } else if (error.status === 404) {
+            errorMessage = "Usuario no encontrado";
+          }
+          this.toastService.showError("Error", errorMessage);
+        },
+      });
   }
 }
